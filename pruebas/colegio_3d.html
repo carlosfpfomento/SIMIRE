@@ -1,0 +1,2512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>CFP Montecastelo · Simulador 3D de Formación Profesional</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0f14;
+    --glass:rgba(16,22,29,.72);
+    --glass-brd:rgba(255,255,255,.10);
+    --ink:#eef3f8;
+    --ink-dim:#9aa8b6;
+    --accent:#5cc8ff;
+    --accent-2:#ffcf66;
+    --ok:#5ddba0;
+    --danger:#ff7a6b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+  canvas{display:block;width:100%;height:100%}
+  #scene{position:fixed;inset:0;touch-action:none;cursor:grab}
+  #scene:active{cursor:grabbing}
+
+  .glass{
+    background:var(--glass);
+    border:1px solid var(--glass-brd);
+    border-radius:14px;
+    backdrop-filter:blur(14px) saturate(140%);
+    -webkit-backdrop-filter:blur(14px) saturate(140%);
+    box-shadow:0 18px 46px rgba(0,0,0,.45);
+  }
+  .hidden{display:none !important}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+  #hud > *{pointer-events:none}
+
+  #topbar{
+    position:absolute;top:16px;left:16px;display:flex;align-items:center;gap:12px;
+    padding:10px 14px;
+  }
+  .brand{display:flex;flex-direction:column;line-height:1.2}
+  .brand b{font-size:13px;font-weight:700;letter-spacing:.02em}
+  .brand span{font-size:10.5px;color:var(--ink-dim);letter-spacing:.03em}
+  #mode-pill{
+    font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    padding:6px 10px;border-radius:999px;color:#08131a;
+    background:linear-gradient(180deg,#8adcff,#4bb8ef);
+  }
+  #fps{font:500 10.5px 'JetBrains Mono',monospace;color:var(--ink-dim);margin-left:6px}
+
+  #controls{
+    position:absolute;left:16px;bottom:16px;padding:12px 14px;min-width:206px;
+  }
+  #controls h4{
+    font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);
+    margin-bottom:9px;font-weight:600;
+  }
+  .row{display:flex;align-items:center;justify-content:space-between;gap:14px;
+    font-size:11.5px;color:var(--ink-dim);margin-bottom:5px}
+  .row:last-child{margin-bottom:0}
+  .keys{display:flex;gap:4px}
+  kbd{
+    font:600 10px 'JetBrains Mono',monospace;color:var(--ink);
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+    border-bottom-width:2px;border-radius:5px;padding:2px 6px;min-width:20px;text-align:center;
+  }
+
+  #panel{position:absolute;right:16px;bottom:16px;padding:12px;width:216px}
+  #panel h4{
+    font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);
+    margin-bottom:8px;font-weight:600
+  }
+  #minimap{width:192px;height:120px;border-radius:9px;display:block;
+    background:rgba(6,10,14,.75);border:1px solid rgba(255,255,255,.08)}
+  #teleports{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+  .tp-btn{
+    pointer-events:auto;cursor:pointer;font:500 10.5px 'Inter',sans-serif;
+    color:var(--ink-dim);background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.10);border-radius:8px;padding:6px 4px;
+    transition:.16s ease;text-align:center;
+  }
+  .tp-btn:hover{color:#fff;background:rgba(92,200,255,.18);border-color:rgba(92,200,255,.45)}
+  .tp-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .tp-btn.active{color:#06121a;background:linear-gradient(180deg,#8adcff,#4bb8ef);border-color:transparent}
+
+  #crosshair{
+    position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;
+    border-radius:50%;background:rgba(255,255,255,.85);
+    box-shadow:0 0 0 2px rgba(0,0,0,.35);transition:.15s;
+  }
+  #crosshair.hot{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;background:var(--accent);
+    box-shadow:0 0 12px rgba(92,200,255,.9)}
+
+  #prompt{
+    position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);
+    display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
+    background:var(--glass);border:1px solid var(--glass-brd);
+    backdrop-filter:blur(12px);font-size:12px;font-weight:500;white-space:nowrap;
+    box-shadow:0 10px 30px rgba(0,0,0,.4);
+  }
+  #prompt .k{
+    font:700 10px 'JetBrains Mono',monospace;color:#06121a;background:var(--accent);
+    border-radius:5px;padding:2px 7px
+  }
+
+  #toasts{
+    position:absolute;top:16px;left:50%;transform:translateX(-50%);
+    display:flex;flex-direction:column;gap:8px;align-items:center;width:min(420px,90vw);
+  }
+  .toast{
+    padding:9px 15px;border-radius:11px;font-size:12px;font-weight:500;
+    background:var(--glass);border:1px solid var(--glass-brd);
+    backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(0,0,0,.4);
+    opacity:0;transform:translateY(-8px);transition:.25s ease;text-align:center;
+    border-left:3px solid var(--accent);
+  }
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.warn{border-left-color:var(--accent-2)}
+  .toast.ok{border-left-color:var(--ok)}
+
+  /* ---------- Bocadillo NPC ---------- */
+  #npc-bubble{
+    position:absolute;max-width:260px;padding:10px 13px;border-radius:12px;
+    background:rgba(250,252,255,.96);color:#0d1720;font-size:12px;line-height:1.45;
+    box-shadow:0 14px 34px rgba(0,0,0,.5);transform:translate(-50%,-100%);
+    transition:opacity .2s;pointer-events:none;
+  }
+  #npc-bubble:after{
+    content:'';position:absolute;left:50%;bottom:-7px;width:14px;height:14px;
+    background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px
+  }
+  #npc-bubble b{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;
+    color:#3b6f92;margin-bottom:3px}
+
+  /* ---------- Modal ---------- */
+  #modal{
+    position:fixed;inset:0;z-index:40;display:grid;place-items:center;
+    background:rgba(4,8,12,.62);backdrop-filter:blur(5px);pointer-events:auto;
+    opacity:0;transition:.18s;
+  }
+  #modal.show{opacity:1}
+  #modal-card{
+    width:min(620px,92vw);max-height:82vh;display:flex;flex-direction:column;
+    background:rgba(13,18,24,.96);border:1px solid rgba(255,255,255,.12);
+    border-radius:16px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.7);
+    transform:scale(.97);transition:.18s;
+  }
+  #modal.show #modal-card{transform:scale(1)}
+  #modal-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.09);
+    background:rgba(255,255,255,.03)
+  }
+  #modal-title{font-size:13px;font-weight:600;letter-spacing:.01em}
+  #modal-close{
+    cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);
+    color:var(--ink-dim);border-radius:7px;width:26px;height:26px;font-size:15px;
+    line-height:1;display:grid;place-items:center;transition:.15s
+  }
+  #modal-close:hover{color:#fff;background:rgba(255,120,110,.25)}
+  #modal-body{padding:16px 18px;overflow:auto;font-size:12.5px;line-height:1.65;color:#c9d6e2}
+  #modal-body h5{color:#fff;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin:14px 0 6px}
+  #modal-body h5:first-child{margin-top:0}
+  #modal-body table{width:100%;border-collapse:collapse;font-size:11.5px}
+  #modal-body th,#modal-body td{text-align:left;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.07)}
+  #modal-body th{color:var(--ink-dim);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+  #modal-body .term{
+    font:400 11.5px/1.7 'JetBrains Mono',monospace;background:#080d12;color:#9ff0c4;
+    padding:12px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.07);
+    white-space:pre-wrap;overflow:auto
+  }
+  #modal-body .term .p{color:#5cc8ff}
+  #modal-body .term .c{color:#8b9bab}
+
+  /* ---------- Inicio ---------- */
+  #intro{
+    position:fixed;inset:0;z-index:60;display:grid;place-items:center;
+    background:radial-gradient(circle at 50% 40%,#15304a,#070b10 70%);
+    transition:opacity .5s;
+  }
+  #intro .box{text-align:center;max-width:520px;padding:0 24px}
+  #intro h1{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
+  #intro h1 span{color:var(--accent)}
+  #intro p{color:var(--ink-dim);font-size:12.5px;line-height:1.65;margin-bottom:22px}
+  #start-btn{
+    cursor:pointer;font:600 12.5px 'Inter',sans-serif;letter-spacing:.03em;
+    color:#04121a;background:linear-gradient(180deg,#9fe4ff,#45b6ee);
+    border:0;border-radius:10px;padding:12px 30px;transition:.18s;
+    box-shadow:0 12px 30px rgba(69,182,238,.35)
+  }
+  #start-btn:hover{transform:translateY(-1px);box-shadow:0 16px 36px rgba(69,182,238,.5)}
+  #intro .hint{margin-top:16px;font-size:10.5px;color:#5f7183;letter-spacing:.04em}
+  #error{
+    position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;
+    background:rgba(120,25,20,.92);color:#ffdad6;padding:10px 16px;border-radius:9px;
+    font-size:11.5px;font-family:'JetBrains Mono',monospace;max-width:80vw;
+  }
+  @media (max-width:760px){
+    #controls{display:none}
+    #panel{width:170px;padding:9px}
+    #minimap{width:150px;height:96px}
+    #toasts{width:88vw}
+    .brand span{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+
+<div id="hud">
+  <div id="topbar" class="glass">
+    <div class="brand">
+      <b>CFP Montecastelo · Vigo</b>
+      <span>Simulador 3D · Instalaciones de Formación Profesional</span>
+    </div>
+    <div id="mode-pill">Tercera persona</div>
+    <div id="fps">-- fps</div>
+  </div>
+
+  <div id="crosshair"></div>
+  <div id="prompt" class="hidden"><span class="k">E</span><span id="prompt-text">Interactuar</span></div>
+  <div id="toasts"></div>
+  <div id="npc-bubble" class="hidden"></div>
+
+  <div id="controls" class="glass">
+    <h4>Controles</h4>
+    <div class="row"><span>Mover</span><div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div></div>
+    <div class="row"><span>Correr</span><div class="keys"><kbd>Shift</kbd></div></div>
+    <div class="row"><span>Saltar</span><div class="keys"><kbd>Espacio</kbd></div></div>
+    <div class="row"><span>Mirar / orbitar</span><div class="keys"><kbd>Ratón</kbd></div></div>
+    <div class="row"><span>Interactuar</span><div class="keys"><kbd>E</kbd></div></div>
+    <div class="row"><span>Cambiar cámara</span><div class="keys"><kbd>V</kbd></div></div>
+    <div class="row"><span>Vista maqueta</span><div class="keys"><kbd>M</kbd></div></div>
+    <div class="row"><span>Cerrar ventana</span><div class="keys"><kbd>Esc</kbd></div></div>
+  </div>
+
+  <div id="panel" class="glass">
+    <h4>Mapa del centro</h4>
+    <canvas id="minimap" width="384" height="240"></canvas>
+    <div id="teleports"></div>
+  </div>
+</div>
+
+<div id="modal" class="hidden">
+  <div id="modal-card">
+    <div id="modal-head">
+      <div id="modal-title">Ventana</div>
+      <button id="modal-close" aria-label="Cerrar">×</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div id="intro">
+  <div class="box">
+    <h1>CFP <span>Montecastelo</span></h1>
+    <p>
+      Recorre en 3D el centro de Formación Profesional en la Subida de Montecastelo (Vigo):
+      pasillos, conserjería, aulas de informática con equipos encendidos, taller de redes
+      y cafetería. Entra, interactúa con puertas, ordenadores, luces y habla con alumnado y profesorado.
+    </p>
+    <button id="start-btn">Entrar al centro</button>
+    <div class="hint">WASD para moverte · arrastra el ratón para girar la cámara</div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* =========================================================================
+   0. UTILIDADES GENERALES
+   ========================================================================= */
+const $ = (s) => document.querySelector(s);
+const clamp = THREE.MathUtils.clamp;
+const lerp = THREE.MathUtils.lerp;
+const rand = (a, b) => a + Math.random() * (b - a);
+
+const _geoCache = new Map();
+/** Geometrías de caja compartidas (clave para el rendimiento). */
+function boxGeo(w, h, d) {
+  const W = Math.max(0.01, +w.toFixed(2)), H = Math.max(0.01, +h.toFixed(2)), D = Math.max(0.01, +d.toFixed(2));
+  const k = W + '|' + H + '|' + D;
+  let g = _geoCache.get(k);
+  if (!g) { g = new THREE.BoxGeometry(W, H, D); _geoCache.set(k, g); }
+  return g;
+}
+
+function box(w, h, d, mat, x, y, z, parent, cast = true, receive = true) {
+  const m = new THREE.Mesh(boxGeo(w, h, d), mat);
+  m.position.set(x, y, z);
+  m.castShadow = cast; m.receiveShadow = receive;
+  (parent || world).add(m);
+  return m;
+}
+
+function cyl(rt, rb, h, seg, mat, x, y, z, parent, cast = true) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+  m.position.set(x, y, z);
+  m.castShadow = cast; m.receiveShadow = true;
+  (parent || world).add(m);
+  return m;
+}
+
+/* =========================================================================
+   1. RENDERER / ESCENA / CÁMARA
+   ========================================================================= */
+const canvas = $('#scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xc3d8ea, 70, 240);
+
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 600);
+camera.rotation.order = 'YXZ';
+
+const world = new THREE.Group();
+scene.add(world);
+
+/* Cielo degradado */
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: {
+    top: { value: new THREE.Color(0x2f6fa8) },
+    mid: { value: new THREE.Color(0x9dc9e8) },
+    bot: { value: new THREE.Color(0xe8f1f7) }
+  },
+  vertexShader: `varying vec3 vW; void main(){ vW = (modelMatrix*vec4(position,1.0)).xyz;
+    gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vW;
+    void main(){ float h = clamp(normalize(vW).y, -1.0, 1.0);
+      vec3 c = h > 0.12 ? mix(mid, top, clamp((h-0.12)/0.78, 0.0, 1.0))
+                        : mix(bot, mid, clamp((h+0.25)/0.37, 0.0, 1.0));
+      gl_FragColor = vec4(c, 1.0); }`
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(320, 32, 20), skyMat));
+
+/* Iluminación global */
+const hemi = new THREE.HemisphereLight(0xdceaf7, 0x6b7a5c, 0.85);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.35);
+sun.position.set(-42, 56, 34);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -52; sun.shadow.camera.right = 52;
+sun.shadow.camera.top = 52; sun.shadow.camera.bottom = -52;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 190;
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.025;
+scene.add(sun);
+
+const fill = new THREE.DirectionalLight(0xcfe4ff, 0.35);
+fill.position.set(30, 26, -34);
+scene.add(fill);
+
+/* =========================================================================
+   2. MATERIALES (paleta low-poly del centro)
+   ========================================================================= */
+const S = (color, rough = 0.85, metal = 0, extra = {}) =>
+  new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough, metalness: metal, flatShading: true }, extra));
+
+const M = {
+  facade:      S(0xe9e2d6, 0.92),
+  facadeDark:  S(0xc9c0b1, 0.9),
+  plinth:      S(0xb9b2a6, 0.9),
+  interior:    S(0xf3efe7, 0.96),
+  interiorDark:S(0xdfd8cc, 0.95),
+  ceiling:     S(0xfbfbf9, 0.97),
+  glass:       new THREE.MeshStandardMaterial({ color: 0xa9dcf2, roughness: 0.08, metalness: 0.15, transparent: true, opacity: 0.26, side: THREE.DoubleSide }),
+  glassDark:   new THREE.MeshStandardMaterial({ color: 0x2c4351, roughness: 0.1, metalness: 0.5, transparent: true, opacity: 0.55, side: THREE.DoubleSide }),
+  floorHall:   S(0xa6aeb6, 0.55, 0.05),
+  floorClass:  S(0xdcd3c3, 0.8),
+  floorLab:    S(0x9ba6ad, 0.62, 0.08),
+  floorCafe:   S(0xbe9c78, 0.72),
+  floorRecep:  S(0xc9c2b4, 0.7),
+  wood:        S(0xc08f59, 0.72),
+  woodLight:   S(0xd9b483, 0.7),
+  woodDark:    S(0x6f5238, 0.75),
+  metal:       S(0x99a2ab, 0.32, 0.85),
+  metalDark:   S(0x4a5158, 0.4, 0.7),
+  plastic:     S(0x33393f, 0.6, 0.1),
+  black:       S(0x191d21, 0.55, 0.1),
+  white:       S(0xf2f5f7, 0.7),
+  chairBlue:   S(0x2f5d8a, 0.7),
+  chairTeal:   S(0x2c7b74, 0.7),
+  chairRed:    S(0x9c3b34, 0.7),
+  red:         S(0xc0392b, 0.6),
+  green:       S(0x2f7d4f, 0.7),
+  accentBlue:  S(0x2f74c0, 0.55),
+  leaf:        S(0x4e8c4a, 0.95),
+  leafDark:    S(0x3d7038, 0.95),
+  trunk:       S(0x6b4f36, 0.95),
+  asphalt:     S(0x4a4f55, 0.95),
+  pavement:    S(0xb4b1a8, 0.9),
+  grass:       S(0x6f9552, 0.98),
+  paper:       S(0xfaf8f2, 0.85),
+};
+
+/* =========================================================================
+   3. COLISIONES (AABB en planta)
+   ========================================================================= */
+const colliders = [];
+function addCollider(cx, cz, sx, sz, tag = '') {
+  const c = { minx: cx - sx / 2, maxx: cx + sx / 2, minz: cz - sz / 2, maxz: cz + sz / 2, enabled: true, tag };
+  colliders.push(c);
+  return c;
+}
+
+function collides(x, z, r) {
+  for (let i = 0; i < colliders.length; i++) {
+    const c = colliders[i];
+    if (!c.enabled) continue;
+    const nx = x < c.minx ? c.minx : (x > c.maxx ? c.maxx : x);
+    const nz = z < c.minz ? c.minz : (z > c.maxz ? c.maxz : z);
+    const dx = x - nx, dz = z - nz;
+    if (dx * dx + dz * dz < r * r) return true;
+  }
+  return false;
+}
+
+/* =========================================================================
+   4. TEXTURAS PROCEDURALES (canvas)
+   ========================================================================= */
+function canvasTexture(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+/* Pantallas de ordenador con código */
+function screenTexture(variant) {
+  const themes = [
+    { bar: '#2b3a4a', bg: '#0f1820', l1: '#7ee787', l2: '#79c0ff', l3: '#ffa657', l4: '#a5d6ff' },
+    { bar: '#3a2b4a', bg: '#151020', l1: '#c9a2ff', l2: '#7ee7c7', l3: '#ffd479', l4: '#9fc7ff' },
+    { bar: '#243b2e', bg: '#0c1a12', l1: '#9cf07a', l2: '#6fd3ff', l3: '#ffd166', l4: '#c7f9a8' }
+  ];
+  const t = themes[variant % themes.length];
+  return canvasTexture(256, 160, (g, w, h) => {
+    g.fillStyle = t.bg; g.fillRect(0, 0, w, h);
+    g.fillStyle = t.bar; g.fillRect(0, 0, w, 16);
+    g.fillStyle = '#ff6b6b'; g.beginPath(); g.arc(10, 8, 3.5, 0, 7); g.fill();
+    g.fillStyle = '#ffd166'; g.beginPath(); g.arc(23, 8, 3.5, 0, 7); g.fill();
+    g.fillStyle = '#6ee7a0'; g.beginPath(); g.arc(36, 8, 3.5, 0, 7); g.fill();
+    g.fillStyle = '#c8d6e5'; g.font = '8px monospace';
+    g.fillText('terminal — montecastelo', 50, 11);
+    // líneas de código
+    const cols = [t.l1, t.l2, t.l3, t.l4];
+    let y = 30;
+    for (let i = 0; i < 11; i++) {
+      const indent = (i % 4 === 0 ? 4 : (i % 3 === 0 ? 16 : 26)) + 6;
+      g.fillStyle = 'rgba(255,255,255,.10)';
+      g.fillRect(6, y - 7, 12, 5);
+      g.fillStyle = cols[i % 4];
+      const width = 60 + ((i * 37) % 120);
+      g.fillRect(indent, y - 7, width, 5);
+      y += 11;
+    }
+    g.fillStyle = t.l1;
+    g.fillRect(20, h - 16, 46, 6);
+    g.fillStyle = 'rgba(255,255,255,.75)';
+    g.fillRect(70, h - 16, 4, 8);
+  });
+}
+
+/* Pizarra digital / tradicional */
+function boardTexture(title, lines, accent = '#8adcff') {
+  return canvasTexture(512, 300, (g, w, h) => {
+    const grd = g.createLinearGradient(0, 0, w, h);
+    grd.addColorStop(0, '#1d3b31'); grd.addColorStop(1, '#16302a');
+    g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 3;
+    g.strokeRect(10, 10, w - 20, h - 20);
+    g.fillStyle = accent; g.font = 'bold 27px Inter, sans-serif';
+    g.fillText(title, 30, 58);
+    g.beginPath(); g.moveTo(30, 72); g.lineTo(w - 30, 72);
+    g.strokeStyle = accent; g.globalAlpha = .55; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1;
+    g.font = '19px Inter, sans-serif';
+    lines.forEach((ln, i) => {
+      g.fillStyle = i === 0 ? '#d9f5e6' : 'rgba(226,244,235,.82)';
+      g.fillText(ln, 32, 108 + i * 30);
+    });
+    // subrayado tipo tiza
+    g.strokeStyle = 'rgba(255,255,255,.25)';
+    g.beginPath(); g.moveTo(30, 120); g.lineTo(30 + 210, 122); g.stroke();
+  });
+}
+
+/* Tablón de anuncios */
+function boardNoticeTexture() {
+  return canvasTexture(400, 300, (g, w, h) => {
+    g.fillStyle = '#b78a56'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(0,0,0,.08)';
+    for (let i = 0; i < 400; i++) g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    const papers = [
+      { x: 22, y: 20, w: 160, h: 108, c: '#fefdf8', t: 'HORARIO 2º SMR' },
+      { x: 200, y: 26, w: 172, h: 96, c: '#fff6cf', t: 'EXAMEN REDES' },
+      { x: 26, y: 148, w: 148, h: 104, c: '#e8f4ff', t: 'PRÁCTICAS FCT' },
+      { x: 190, y: 140, w: 182, h: 112, c: '#fdf0f0', t: 'PLAZAS LIBRES' },
+    ];
+    papers.forEach(p => {
+      g.save();
+      g.translate(p.x + p.w / 2, p.y + p.h / 2);
+      g.rotate((Math.random() - 0.5) * 0.05);
+      g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(-p.w / 2 + 3, -p.h / 2 + 4, p.w, p.h);
+      g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      g.fillStyle = '#1a2733'; g.font = 'bold 12px Inter, sans-serif';
+      g.fillText(p.t, -p.w / 2 + 12, -p.h / 2 + 24);
+      g.fillStyle = 'rgba(40,55,70,.5)';
+      for (let l = 0; l < 4; l++) g.fillRect(-p.w / 2 + 12, -p.h / 2 + 40 + l * 13, p.w - 26 - (l % 2) * 26, 5);
+      g.fillStyle = '#d9534f'; g.beginPath(); g.arc(0, -p.h / 2 + 8, 4, 0, 7); g.fill();
+      g.restore();
+    });
+  });
+}
+
+/* Rótulo del centro */
+function signTexture(text, sub) {
+  return canvasTexture(1024, 256, (g, w, h) => {
+    g.fillStyle = '#0e3a2c'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, 0, w, 8);
+    g.fillStyle = '#ffffff'; g.font = 'bold 96px Inter, sans-serif';
+    g.textAlign = 'center';
+    g.fillText(text, w / 2, h / 2 + 12);
+    g.fillStyle = '#7fe3b4'; g.font = '600 34px Inter, sans-serif';
+    g.fillText(sub, w / 2, h / 2 + 66);
+  });
+}
+
+/* Máquina expendedora */
+function vendingTexture() {
+  return canvasTexture(256, 512, (g, w, h) => {
+    g.fillStyle = '#12212e'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#0b1620'; g.fillRect(16, 14, w - 32, h - 120);
+    const cols = ['#ff6b6b', '#ffd166', '#6ee7a0', '#6fd3ff', '#c9a2ff'];
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 3; c++) {
+        const x = 28 + c * 70, y = 30 + r * 74;
+        g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x - 6, y - 6, 62, 66);
+        g.fillStyle = cols[(r + c) % cols.length];
+        g.fillRect(x + 10, y + 8, 30, 44);
+        g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x + 14, y + 14, 8, 30);
+        g.fillStyle = '#8adcff'; g.fillRect(x + 44, y + 18, 8, 8);
+        g.fillStyle = '#ffd166'; g.fillRect(x + 44, y + 34, 8, 8);
+      }
+    }
+    g.fillStyle = '#1c3040'; g.fillRect(16, h - 96, w - 32, 40);
+    g.fillStyle = '#7fe3b4'; g.font = 'bold 20px monospace';
+    g.textAlign = 'center';
+    g.fillText('CAFÉ · AGUA · SNACKS', w / 2, h - 70);
+    g.fillStyle = '#08131a'; g.fillRect(60, h - 46, w - 120, 30);
+    g.fillStyle = '#2b3a4a'; g.fillRect(70, h - 40, 40, 18);
+  });
+}
+
+/* Menú de cafetería */
+function menuTexture() {
+  return canvasTexture(512, 300, (g, w, h) => {
+    g.fillStyle = '#1d2a33'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffd166'; g.font = 'bold 30px Inter, sans-serif'; g.textAlign = 'center';
+    g.fillText('CAFETERÍA MONTE CASTELO', w / 2, 50);
+    g.strokeStyle = 'rgba(255,209,102,.4)'; g.beginPath(); g.moveTo(60, 66); g.lineTo(w - 60, 66); g.stroke();
+    g.textAlign = 'left'; g.font = '20px Inter, sans-serif';
+    const items = [['Café solo', '1,20 €'], ['Café con leche', '1,40 €'], ['Bocadillo mixto', '2,80 €'],
+                   ['Tortilla', '1,50 €'], ['Zumo natural', '1,90 €'], ['Menú del día', '5,50 €']];
+    items.forEach((it, i) => {
+      const y = 104 + i * 32;
+      g.fillStyle = 'rgba(226,240,250,.9)'; g.fillText(it[0], 60, y);
+      g.fillStyle = '#7fe3b4'; g.textAlign = 'right'; g.fillText(it[1], w - 60, y);
+      g.textAlign = 'left';
+    });
+  });
+}
+
+/* =========================================================================
+   5. EXTERIOR: terreno, camino, árboles, entrada
+   ========================================================================= */
+const TERR = 150;
+
+// hierba
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(TERR * 2, TERR * 2), M.grass);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.02;
+ground.receiveShadow = true;
+world.add(ground);
+
+// plaza pavimentada delante del centro
+const plaza = new THREE.Mesh(new THREE.PlaneGeometry(56, 30), M.pavement);
+plaza.rotation.x = -Math.PI / 2;
+plaza.position.set(0, 0.005, 24);
+plaza.receiveShadow = true;
+world.add(plaza);
+
+// vía de acceso (Subida Montecastelo)
+const road = new THREE.Mesh(new THREE.PlaneGeometry(13, 78), M.asphalt);
+road.rotation.x = -Math.PI / 2;
+road.position.set(0, 0.012, 54);
+road.receiveShadow = true;
+world.add(road);
+for (let i = -3; i <= 3; i++) {
+  const dash = box(0.4, 0.02, 3, M.white, i * 1.7, 0.03, 54 + i * 2, world, false);
+  dash.receiveShadow = false;
+}
+
+// árboles instanciados (rendimiento)
+(function plantTrees() {
+  const positions = [];
+  let guard = 0;
+  while (positions.length < 78 && guard++ < 4000) {
+    const x = rand(-90, 90), z = rand(-85, 95);
+    if (Math.abs(x) < 26 && Math.abs(z) < 22) continue;              // edificio
+    if (Math.abs(x) < 12 && z > 10 && z < 95) continue;              // camino
+    if (Math.abs(x) < 30 && z > 8 && z < 40) continue;               // plaza
+    positions.push([x, z]);
+  }
+  const trunkGeo = new THREE.CylinderGeometry(0.22, 0.32, 3.4, 6);
+  const leafGeo = new THREE.ConeGeometry(2.0, 4.6, 7);
+  const leafGeo2 = new THREE.ConeGeometry(1.5, 3.4, 7);
+  const trunks = new THREE.InstancedMesh(trunkGeo, M.trunk, positions.length);
+  const leaves = new THREE.InstancedMesh(leafGeo, M.leaf, positions.length);
+  const leaves2 = new THREE.InstancedMesh(leafGeo2, M.leafDark, positions.length);
+  trunks.castShadow = leaves.castShadow = leaves2.castShadow = true;
+  trunks.receiveShadow = leaves.receiveShadow = leaves2.receiveShadow = true;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  positions.forEach(([x, z], i) => {
+    const sc = rand(0.75, 1.45);
+    s.set(sc, sc, sc);
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand(0, 6.28));
+    p.set(x, 1.7 * sc, z); m4.compose(p, q, s); trunks.setMatrixAt(i, m4);
+    p.set(x, 4.2 * sc, z); m4.compose(p, q, s); leaves.setMatrixAt(i, m4);
+    p.set(x, 6.1 * sc, z); m4.compose(p, q, s); leaves2.setMatrixAt(i, m4);
+  });
+  world.add(trunks, leaves, leaves2);
+})();
+
+// bancos del patio
+function bench(x, z, rot = 0) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z); g.rotation.y = rot;
+  box(2.0, 0.09, 0.55, M.wood, 0, 0.46, 0, g);
+  box(2.0, 0.5, 0.09, M.wood, 0, 0.72, -0.26, g);
+  [-0.8, 0.8].forEach(dx => {
+    box(0.1, 0.46, 0.5, M.metalDark, dx, 0.23, 0, g);
+  });
+  world.add(g);
+  addCollider(x, z, 2.1, 0.7);
+  return g;
+}
+bench(-14, 19, 0); bench(14, 19, 0); bench(-20, 28, 0.4); bench(20, 28, -0.4);
+
+// farolas
+function lampPost(x, z) {
+  cyl(0.09, 0.12, 4.6, 6, M.metalDark, x, 2.3, z);
+  const head = box(0.5, 0.22, 0.5, M.metal, x, 4.65, z);
+  head.material = M.metal;
+  const lamp = box(0.34, 0.06, 0.34, new THREE.MeshStandardMaterial({ color: 0xfff3cf, emissive: 0xffe9b5, emissiveIntensity: 0.9 }), x, 4.52, z, world, false);
+  lamp.receiveShadow = false;
+  addCollider(x, z, 0.35, 0.35);
+}
+[[-11, 12], [11, 12], [-11, 30], [11, 30]].forEach(([x, z]) => lampPost(x, z));
+
+/* =========================================================================
+   6. EDIFICIO: estructura
+   ========================================================================= */
+const B = { x0: -16, x1: 16, z0: -10, z1: 10, h: 3.6, t: 0.24 };
+const DOOR_H = 2.3;
+const ROOF = new THREE.Group();          // techo (se oculta en vista maqueta)
+world.add(ROOF);
+
+const FLOOR_TOP = 0.02;
+
+/* --- 6.1 Muros genéricos con huecos de puerta --- */
+function wallRunX(xa, xb, z, opts = {}) {
+  const h = opts.h ?? B.h, t = opts.t ?? B.t, mat = opts.mat || M.interior;
+  const doors = (opts.doors || []).slice().sort((a, b) => a.from - b.from);
+  const segs = [];
+  let cursor = xa;
+  doors.forEach(d => { if (d.from > cursor) segs.push([cursor, d.from]); cursor = Math.max(cursor, d.to); });
+  if (cursor < xb) segs.push([cursor, xb]);
+
+  segs.forEach(([a, b]) => {
+    if (b - a < 0.02) return;
+    const len = b - a, cx = (a + b) / 2;
+    const m = new THREE.Mesh(boxGeo(len, h, t), mat);
+    m.position.set(cx, h / 2, z);
+    m.castShadow = true; m.receiveShadow = true; world.add(m);
+    addCollider(cx, z, len, t);
+  });
+  doors.forEach(d => {
+    const w = d.to - d.from, cx = (d.from + d.to) / 2, lh = h - DOOR_H;
+    if (lh > 0.05) {
+      const m = new THREE.Mesh(boxGeo(w, lh, t), mat);
+      m.position.set(cx, DOOR_H + lh / 2, z);
+      m.castShadow = true; world.add(m);
+    }
+    // marco
+    const frameMat = M.interiorDark;
+    [-1, 1].forEach(sd => {
+      const f = box(0.08, DOOR_H, t + 0.04, frameMat, cx + sd * w / 2, DOOR_H / 2, z, world, true);
+      f.receiveShadow = true;
+    });
+  });
+}
+
+function wallRunZ(za, zb, x, opts = {}) {
+  const h = opts.h ?? B.h, t = opts.t ?? B.t, mat = opts.mat || M.interior;
+  const doors = (opts.doors || []).slice().sort((a, b) => a.from - b.from);
+  const segs = [];
+  let cursor = za;
+  doors.forEach(d => { if (d.from > cursor) segs.push([cursor, d.from]); cursor = Math.max(cursor, d.to); });
+  if (cursor < zb) segs.push([cursor, zb]);
+
+  segs.forEach(([a, b]) => {
+    if (b - a < 0.02) return;
+    const len = b - a, cz = (a + b) / 2;
+    const m = new THREE.Mesh(boxGeo(t, h, len), mat);
+    m.position.set(x, h / 2, cz);
+    m.castShadow = true; m.receiveShadow = true; world.add(m);
+    addCollider(x, cz, t, len);
+  });
+}
+
+/* --- 6.2 Fachadas con ventanas --- */
+const SILL = 0.95, HEAD = 2.55;
+function facadeX(xa, xb, z, doors = []) {
+  const t = 0.3;
+  const ds = doors.slice().sort((a, b) => a.from - b.from);
+  const segs = []; let cursor = xa;
+  ds.forEach(d => { if (d.from > cursor) segs.push([cursor, d.from]); cursor = Math.max(cursor, d.to); });
+  if (cursor < xb) segs.push([cursor, xb]);
+
+  segs.forEach(([a, b]) => {
+    if (b - a < 0.05) return;
+    const len = b - a, cx = (a + b) / 2;
+    const sill = box(len, SILL, t, M.plinth, cx, SILL / 2, z);
+    sill.material = M.plinth;
+    const head = box(len, B.h - HEAD, t, M.facade, cx, HEAD + (B.h - HEAD) / 2, z);
+    const glass = new THREE.Mesh(boxGeo(len, HEAD - SILL, 0.08), M.glass);
+    glass.position.set(cx, (SILL + HEAD) / 2, z);
+    world.add(glass);
+    // parteluces
+    for (let x = Math.ceil((a + 1) / 2.2) * 2.2; x < b - 0.5; x += 2.2) {
+      box(0.1, HEAD - SILL, t * 0.7, M.facadeDark, x, (SILL + HEAD) / 2, z, world, false);
+    }
+    box(len, 0.1, t * 1.05, M.facadeDark, cx, SILL, z, world, false);
+    addCollider(cx, z, len, t);
+  });
+  ds.forEach(d => {
+    const w = d.to - d.from, cx = (d.from + d.to) / 2;
+    const hh = B.h - DOOR_H - 0.1;
+    box(w, hh, t, M.facade, cx, DOOR_H + 0.1 + hh / 2, z, world, true);
+    box(w + 0.3, 0.14, t * 1.1, M.facadeDark, cx, DOOR_H + 0.05, z, world, false);
+  });
+}
+
+function facadeZ(za, zb, x) {
+  const t = 0.3;
+  const len = zb - za, cz = (za + zb) / 2;
+  box(t, SILL, len, M.plinth, x, SILL / 2, cz);
+  box(t, B.h - HEAD, len, M.facade, x, HEAD + (B.h - HEAD) / 2, cz);
+  const glass = new THREE.Mesh(boxGeo(0.08, HEAD - SILL, len), M.glass);
+  glass.position.set(x, (SILL + HEAD) / 2, cz);
+  world.add(glass);
+  for (let z = Math.ceil((za + 1) / 2.2) * 2.2; z < zb - 0.5; z += 2.2) {
+    box(t * 0.7, HEAD - SILL, 0.1, M.facadeDark, x, (SILL + HEAD) / 2, z, world, false);
+  }
+  box(t * 1.05, 0.1, len, M.facadeDark, x, SILL, cz, world, false);
+  addCollider(x, cz, t, len);
+}
+
+/* --- 6.3 Salas y suelos --- */
+const CORR_Z0 = -1.7, CORR_Z1 = 1.7;
+const DIV_X = [-5.3, 5.3];
+
+const ROOMS = {
+  aula1:  { name: 'Aula 1 · Informática', short: 'Aula 1', x0: -16, x1: -5.3, z0: -10, z1: CORR_Z0, floor: M.floorClass, doorX: -10.6 },
+  aula2:  { name: 'Aula 2 · Informática', short: 'Aula 2', x0: -5.3, x1: 5.3, z0: -10, z1: CORR_Z0, floor: M.floorClass, doorX: 0 },
+  taller: { name: 'Taller de Redes', short: 'Redes', x0: 5.3, x1: 16, z0: -10, z1: CORR_Z0, floor: M.floorLab, doorX: 10.6 },
+  cafe:   { name: 'Cafetería', short: 'Cafetería', x0: -16, x1: -5.3, z0: CORR_Z1, z1: 10, floor: M.floorCafe, doorX: -10.6 },
+  recep:  { name: 'Recepción y Conserjería', short: 'Recepción', x0: -5.3, x1: 5.3, z0: CORR_Z1, z1: 10, floor: M.floorRecep, doorX: 0 },
+  aula3:  { name: 'Aula 3 · Informática', short: 'Aula 3', x0: 5.3, x1: 16, z0: CORR_Z1, z1: 10, floor: M.floorClass, doorX: 10.6 },
+};
+
+// suelos
+for (const k in ROOMS) {
+  const r = ROOMS[k];
+  const w = r.x1 - r.x0, d = r.z1 - r.z0;
+  const f = box(w, 0.16, d, r.floor, (r.x0 + r.x1) / 2, -0.06, (r.z0 + r.z1) / 2, world, false, true);
+  f.receiveShadow = true;
+  // zócalo
+  box(w, 0.1, 0.06, M.interiorDark, (r.x0 + r.x1) / 2, 0.05, r.z0 + 0.04, world, false);
+}
+// suelo del pasillo
+box(B.x1 - B.x0, 0.16, CORR_Z1 - CORR_Z0, M.floorHall, 0, -0.06, (CORR_Z0 + CORR_Z1) / 2, world, false);
+
+// techo de cada sala (grupo ROOF -> se oculta en maqueta)
+for (const k in ROOMS) {
+  const r = ROOMS[k];
+  const w = r.x1 - r.x0, d = r.z1 - r.z0;
+  box(w + 0.3, 0.14, d + 0.3, M.ceiling, (r.x0 + r.x1) / 2, B.h + 0.07, (r.z0 + r.z1) / 2, ROOF, false);
+}
+box(B.x1 - B.x0 + 0.3, 0.14, CORR_Z1 - CORR_Z0 + 0.3, M.ceiling, 0, B.h + 0.07, 0, ROOF, false);
+
+// losa de cubierta
+box(B.x1 - B.x0 + 1.0, 0.35, B.z1 - B.z0 + 1.0, M.facadeDark, 0, B.h + 0.32, 0, ROOF, true);
+// peto perimetral
+[[0, B.z0 - 0.5, B.x1 - B.x0 + 1.0, 0.3], [0, B.z1 + 0.5, B.x1 - B.x0 + 1.0, 0.3]].forEach(([x, z, w, d]) =>
+  box(w, 0.8, d, M.facade, x, B.h + 0.9, z, ROOF, true));
+[[B.x0 - 0.5, 0, 0.3, B.z1 - B.z0], [B.x1 + 0.5, 0, 0.3, B.z1 - B.z0]].forEach(([x, z, w, d]) =>
+  box(w, 0.8, d, M.facade, x, B.h + 0.9, z, ROOF, true));
+
+/* --- 6.4 Muros interiores --- */
+// muros de pasillo con huecos de puerta
+wallRunX(B.x0, B.x1, CORR_Z0, {
+  doors: [
+    { from: -11.2, to: -10.0 },   // Aula 1
+    { from: -0.6, to: 0.6 },      // Aula 2
+    { from: 10.0, to: 11.2 },     // Taller
+  ]
+});
+wallRunX(B.x0, B.x1, CORR_Z1, {
+  doors: [
+    { from: -11.2, to: -10.0 },   // Cafetería
+    { from: -0.6, to: 0.6 },      // Recepción
+    { from: 10.0, to: 11.2 },     // Aula 3
+  ]
+});
+// divisiones entre salas
+DIV_X.forEach(x => {
+  wallRunZ(B.z0, CORR_Z0, x);
+  wallRunZ(CORR_Z1, B.z1, x);
+});
+// fachadas
+facadeZ(B.z0, B.z1, B.x0);
+facadeZ(B.z0, B.z1, B.x1);
+facadeX(B.x0, B.x1, B.z0);
+facadeX(B.x0, B.x1, B.z1, [{ from: -1.9, to: 1.9 }]);
+
+/* --- 6.5 Acceso principal: porche y escalones --- */
+(function entrance() {
+  // porche
+  const canopy = box(9, 0.22, 5.2, M.facadeDark, 0, 3.05, 12.4);
+  canopy.castShadow = true;
+  [-1, 1].forEach(s => cyl(0.14, 0.14, 3.05, 8, M.facadeDark, s * 4.1, 1.52, 14.6));
+  // escalones
+  for (let i = 0; i < 3; i++) {
+    box(8 - i * 1.2, 0.16, 1.1 + i * 0.5, M.pavement, 0, 0.08 + i * 0.05, 11.2 + i * 0.55, world, false);
+  }
+  // rótulo
+  const signTex = signTexture('MONTE CASTELO', 'CENTRO DE FORMACIÓN PROFESIONAL · VIGO');
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4),
+    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.8, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.16 }));
+  sign.position.set(-8.6, 2.55, B.z1 + 0.17);
+  world.add(sign);
+  box(6.0, 1.7, 0.14, M.facadeDark, -8.6, 2.55, B.z1 + 0.08, world, true);
+
+  // jardineras flanqueando la entrada
+  [-5.4, 5.4].forEach(x => {
+    box(3.2, 0.6, 1.4, M.plinth, x, 0.3, 11.4);
+    box(3.0, 0.2, 1.2, M.leafDark, x, 0.66, 11.4, world, false);
+    for (let i = -1; i <= 1; i++) {
+      cyl(0.35, 0.45, 0.9, 6, M.leaf, x + i * 0.9, 1.0, 11.4, world, true);
+    }
+    addCollider(x, 11.4, 3.2, 1.4);
+  });
+
+  // bandera / mástil
+  cyl(0.07, 0.09, 7, 6, M.metal, -11.6, 3.5, 13.5);
+  const flag = box(2.2, 1.3, 0.04, S(0x1f6f4f, 0.9), -10.45, 6.2, 13.5, world, false);
+  flag.rotation.z = -0.05;
+})();
+
+/* =========================================================================
+   7. INTERACCIÓN: registro
+   ========================================================================= */
+const interactables = [];
+const interactRoots = [];
+
+function makeInteractive(root, label, action, extras = {}) {
+  const rec = Object.assign({ root, label, action }, extras);
+  root.userData.rec = rec;
+  root.traverse(o => { if (o.isMesh) o.userData.rec = rec; });
+  interactables.push(rec);
+  interactRoots.push(root);
+  return rec;
+}
+
+// contorno de selección reutilizable
+const outline = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+  new THREE.LineBasicMaterial({ color: 0x6fdcff, transparent: true, opacity: 0.95 })
+);
+outline.visible = false;
+scene.add(outline);
+
+/* =========================================================================
+   8. PUERTAS
+   ========================================================================= */
+const doors = [];
+
+/**
+ * Crea una puerta con bisagra animada sobre el hueco indicado.
+ * @param axis 'x' si la pared corre en X (la puerta gira en Z), 'z' en el otro caso
+ */
+function createDoor(axis, along, wallCoord, width, opts = {}) {
+  const h = opts.h ?? 2.2, color = opts.color ?? 0xd8c7a8;
+  const pivot = new THREE.Group();
+  const hingeX = axis === 'x' ? along - width / 2 : wallCoord;
+  const hingeZ = axis === 'x' ? wallCoord : along - width / 2;
+  pivot.position.set(hingeX, 0, hingeZ);
+  if (axis === 'z') pivot.rotation.y = Math.PI / 2;
+  pivot.userData.baseRot = pivot.rotation.y;
+
+  const mat = S(color, 0.75);
+  const panel = new THREE.Mesh(boxGeo(width, h, 0.07), mat);
+  panel.position.set(width / 2, h / 2, 0);
+  panel.castShadow = true; panel.receiveShadow = true;
+  pivot.add(panel);
+
+  if (opts.glassPanel) {
+    const gp = new THREE.Mesh(boxGeo(width * 0.62, h * 0.5, 0.035), M.glass);
+    gp.position.set(width / 2, h * 0.62, 0.05);
+    pivot.add(gp);
+  }
+  // manilla
+  const handle = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), M.metal);
+  handle.position.set(width - 0.14, 1.02, 0.08);
+  pivot.add(handle);
+
+  world.add(pivot);
+
+  const door = {
+    pivot, open: false, angle: 0, target: 0, maxAngle: Math.PI * 0.62,
+    collider: addCollider(axis === 'x' ? along : wallCoord, axis === 'x' ? wallCoord : along,
+      axis === 'x' ? width : 0.16, axis === 'x' ? 0.16 : width, 'door'),
+    label: opts.label || 'Puerta'
+  };
+  doors.push(door);
+
+  const rec = makeInteractive(pivot, (door.open ? 'Cerrar ' : 'Abrir ') + (opts.name || 'puerta'),
+    () => toggleDoor(door));
+  rec.dynamicLabel = () => (door.open ? 'Cerrar ' : 'Abrir ') + (opts.name || 'puerta');
+
+  return door;
+}
+
+function toggleDoor(d) {
+  d.open = !d.open;
+  d.target = d.open ? d.maxAngle : 0;
+  d.collider.enabled = !d.open;
+  toast(d.open ? '🚪 Puerta abierta' : '🚪 Puerta cerrada');
+}
+
+// puertas del pasillo
+createDoor('x', -10.6, CORR_Z0 + 0.02, 1.2, { name: 'Aula 1', glassPanel: true });
+createDoor('x', 0, CORR_Z0 + 0.02, 1.2, { name: 'Aula 2', glassPanel: true });
+createDoor('x', 10.6, CORR_Z0 + 0.02, 1.2, { name: 'Taller de Redes', color: 0x9fb3c4 });
+createDoor('x', -10.6, CORR_Z1 - 0.02, 1.2, { name: 'Cafetería' });
+createDoor('x', 0, CORR_Z1 - 0.02, 1.2, { name: 'Recepción', glassPanel: true });
+createDoor('x', 10.6, CORR_Z1 - 0.02, 1.2, { name: 'Aula 3', glassPanel: true });
+const mainDoor = createDoor('x', 0, B.z1, 1.9, { name: 'entrada principal', glassPanel: true, h: 2.35, color: 0x2f5d7a });
+// la puerta de acceso arranca abierta: se entra al centro sin fricción
+mainDoor.open = true;
+mainDoor.angle = mainDoor.maxAngle;
+mainDoor.target = mainDoor.maxAngle;
+mainDoor.pivot.rotation.y = mainDoor.pivot.userData.baseRot + mainDoor.maxAngle;
+mainDoor.collider.enabled = false;
+
+/* =========================================================================
+   9. LUCES INTERIORES Y PANELES
+   ========================================================================= */
+const roomLights = {};
+
+function buildRoomLighting(key, r, color = 0xfff4e2) {
+  const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
+  const panelMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, emissive: color, emissiveIntensity: 1.0, roughness: 0.5
+  });
+  const panels = new THREE.Group();
+  ROOF.add(panels);
+  const cols = r.x1 - r.x0 > 9 ? 2 : 1;
+  for (let i = 0; i < cols; i++) {
+    const px = cx + (i - (cols - 1) / 2) * 3.4;
+    const p = new THREE.Mesh(boxGeo(2.4, 0.06, 0.5), panelMat);
+    p.position.set(px, B.h - 0.06, cz);
+    panels.add(p);
+    const p2 = p.clone();
+    p2.position.z = cz + 2.4;
+    panels.add(p2);
+    const p3 = p.clone();
+    p3.position.z = cz - 2.4;
+    panels.add(p3);
+  }
+  const light = new THREE.PointLight(color, 26, 16, 2);
+  light.position.set(cx, 3.1, cz);
+  light.castShadow = false;
+  world.add(light);
+
+  roomLights[key] = { on: true, light, panelMat, name: r.name };
+}
+
+Object.keys(ROOMS).forEach(k => buildRoomLighting(k, ROOMS[k]));
+
+// luces del pasillo (siempre encendidas, sin interruptor dedicado)
+(function corridorLights() {
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf2f7ff, emissiveIntensity: 1.1, roughness: 0.5 });
+  for (let x = -13; x <= 13; x += 3.2) {
+    const p = new THREE.Mesh(boxGeo(1.8, 0.06, 0.36), mat);
+    p.position.set(x, B.h - 0.06, 0);
+    ROOF.add(p);
+  }
+  [-9, 0, 9].forEach(x => {
+    const l = new THREE.PointLight(0xeaf4ff, 16, 13, 2);
+    l.position.set(x, 3.2, 0);
+    world.add(l);
+  });
+})();
+
+/* Interruptores de luz */
+function createSwitch(key, x, z, rot) {
+  const g = new THREE.Group();
+  g.position.set(x, 1.35, z);
+  g.rotation.y = rot;
+  const plate = new THREE.Mesh(boxGeo(0.14, 0.2, 0.03), M.white);
+  g.add(plate);
+  const knob = new THREE.Mesh(boxGeo(0.07, 0.05, 0.03), M.plastic);
+  knob.position.set(0, roomLights[key].on ? 0.03 : -0.03, 0.03);
+  g.add(knob);
+  world.add(g);
+  const rec = makeInteractive(g, 'Encender/apagar luz', () => {
+    const L = roomLights[key];
+    L.on = !L.on;
+    L.light.intensity = L.on ? 26 : 0;
+    L.panelMat.emissiveIntensity = L.on ? 1.0 : 0.02;
+    knob.position.y = L.on ? 0.03 : -0.03;
+    toast((L.on ? '💡 Luz encendida · ' : '🌑 Luz apagada · ') + L.name, L.on ? 'ok' : 'warn');
+  });
+  rec.dynamicLabel = () => (roomLights[key].on ? 'Apagar luz · ' : 'Encender luz · ') + roomLights[key].name;
+  return rec;
+}
+
+Object.keys(ROOMS).forEach(k => {
+  const r = ROOMS[k];
+  const north = r.z0 < 0;
+  // el interruptor va en la cara interior del muro del pasillo, junto a la puerta
+  const zz = north ? r.z1 - 0.17 : r.z0 + 0.17;
+  createSwitch(k, r.doorX + 1.05, zz, north ? Math.PI : 0);
+});
+
+/* =========================================================================
+   10. MOBILIARIO: aulas de informática
+   ========================================================================= */
+const screenOnMats = [0, 1, 2].map(v => {
+  const tex = screenTexture(v);
+  return new THREE.MeshStandardMaterial({
+    map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.85, roughness: 0.35
+  });
+});
+const screenOffMat = new THREE.MeshStandardMaterial({ color: 0x101519, roughness: 0.25, metalness: 0.4 });
+
+const chairsSittable = [];
+
+function workstation(x, z, rotY, idx) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+
+  // mesa
+  const top = new THREE.Mesh(boxGeo(1.35, 0.07, 0.72), M.woodLight);
+  top.position.set(0, 0.74, 0); top.castShadow = true; top.receiveShadow = true; g.add(top);
+  [-1, 1].forEach(s => {
+    const leg = new THREE.Mesh(boxGeo(0.08, 0.74, 0.62), M.metalDark);
+    leg.position.set(s * 0.6, 0.37, 0); leg.castShadow = true; g.add(leg);
+  });
+  // separador de mesa
+  const div = new THREE.Mesh(boxGeo(1.3, 0.42, 0.04), M.interiorDark);
+  div.position.set(0, 0.55, -0.3); g.add(div);
+
+  // monitor
+  const monGroup = new THREE.Group();
+  monGroup.position.set(0, 0.82, -0.16);
+  const stand = new THREE.Mesh(boxGeo(0.22, 0.03, 0.16), M.metalDark);
+  stand.position.y = 0.02; monGroup.add(stand);
+  const neck = new THREE.Mesh(boxGeo(0.06, 0.16, 0.06), M.metalDark);
+  neck.position.y = 0.1; monGroup.add(neck);
+  const bezelMat = S(0x1b2027, 0.6, 0.2);
+  const bezel = new THREE.Mesh(boxGeo(0.66, 0.42, 0.05), bezelMat);
+  bezel.position.set(0, 0.38, 0); bezel.castShadow = true; monGroup.add(bezel);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.36), screenOnMats[idx % 3]);
+  screen.position.set(0, 0.38, 0.027);
+  monGroup.add(screen);
+  g.add(monGroup);
+
+  // torre
+  const tower = new THREE.Mesh(boxGeo(0.2, 0.44, 0.42), M.black);
+  tower.position.set(0.54, 0.28, 0.02); tower.castShadow = true; g.add(tower);
+  const led = new THREE.Mesh(boxGeo(0.04, 0.02, 0.02), new THREE.MeshStandardMaterial({ color: 0x6fffb0, emissive: 0x4bff9d, emissiveIntensity: 2 }));
+  led.position.set(0.54, 0.46, 0.22); g.add(led);
+
+  // teclado y ratón
+  const kb = new THREE.Mesh(boxGeo(0.42, 0.025, 0.15), M.plastic);
+  kb.position.set(-0.02, 0.78, 0.16); g.add(kb);
+  const mouse = new THREE.Mesh(boxGeo(0.07, 0.03, 0.1), M.plastic);
+  mouse.position.set(0.3, 0.78, 0.17); g.add(mouse);
+
+  // silla
+  const chair = new THREE.Group();
+  chair.position.set(0, 0, 0.72);
+  const seat = new THREE.Mesh(boxGeo(0.46, 0.07, 0.46), M.chairBlue);
+  seat.position.y = 0.46; seat.castShadow = true; chair.add(seat);
+  const back = new THREE.Mesh(boxGeo(0.44, 0.46, 0.06), M.chairBlue);
+  back.position.set(0, 0.72, 0.21); chair.add(back);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 8), M.metal);
+  pole.position.y = 0.26; chair.add(pole);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 8), M.metalDark);
+  base.position.y = 0.05; chair.add(base);
+  g.add(chair);
+
+  world.add(g);
+  addCollider(x, z, 1.4, 0.8, 'desk');
+
+  // PC interactivo
+  const pc = { powered: true, screen, onMat: screenOnMats[idx % 3], id: idx, x, z, rotY };
+  const rec = makeInteractive(monGroup, 'Usar ordenador',
+    () => interactComputer(pc),
+    { pc });
+  rec.dynamicLabel = () => (pc.powered ? 'Usar ordenador · PC-' + String(idx + 1).padStart(2, '0') : 'Encender PC-' + String(idx + 1).padStart(2, '0'));
+
+  // asiento interactivo
+  const chairWorld = new THREE.Vector3(x + Math.sin(rotY) * 0.72, 0, z + Math.cos(rotY) * 0.72);
+  const chairRec = makeInteractive(chair, 'Sentarse', () => sitOn(chairWorld, rotY + Math.PI));
+  chairRec.isChair = true;
+  chairRec.dynamicLabel = () => 'Sentarse en la silla';
+  chairsSittable.push(chairRec);
+
+  return g;
+}
+
+function interactComputer(pc) {
+  pc.powered = !pc.powered;
+  pc.screen.material = pc.powered ? pc.onMat : screenOffMat;
+  toast(pc.powered ? '💻 Equipo encendido · PC-' + String(pc.id + 1).padStart(2, '0') : '⏻ Equipo apagado · PC-' + String(pc.id + 1).padStart(2, '0'), pc.powered ? 'ok' : 'warn');
+  if (pc.powered) openTerminalModal(pc);
+}
+
+/* Cada aula se organiza en dos bloques de mesas con un pasillo central
+   alineado con la puerta, para que se pueda entrar y recorrer la sala. */
+/* Aula 1: 2 bloques x 2 columnas x 3 filas = 12 equipos */
+[-14.4, -12.6, -8.4, -6.6].forEach((colX, col) => {
+  [-6.2, -4.6, -3.0].forEach((rowZ, row) => {
+    workstation(colX, rowZ, 0, row * 4 + col);
+  });
+});
+/* Aula 2: 12 equipos */
+[-3.8, -2.0, 2.0, 3.8].forEach((colX, col) => {
+  [-6.2, -4.6, -3.0].forEach((rowZ, row) => {
+    workstation(colX, rowZ, 0, 12 + row * 4 + col);
+  });
+});
+/* Aula 3 (sur): 12 equipos, mirando a la pizarra del muro sur */
+[7.0, 8.8, 12.4, 14.2].forEach((colX, col) => {
+  [6.2, 4.6, 3.0].forEach((rowZ, row) => {
+    workstation(colX, rowZ, Math.PI, 24 + row * 4 + col);
+  });
+});
+
+/* Pizarras + mesa del profesor */
+function teachingWall(r, boardTitle, boardLines, roomKey) {
+  const cx = (r.x0 + r.x1) / 2;
+  const south = r.z0 > 0;                 // aula al sur del pasillo -> pizarra en el muro z1
+  const bz = south ? r.z1 - 0.17 : r.z0 + 0.17;
+  const fz = south ? r.z1 - 0.1 : r.z0 + 0.1;
+  const pz = south ? r.z1 - 1.4 : r.z0 + 1.4;
+
+  // pizarra digital
+  const tex = boardTexture(boardTitle, boardLines);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.5),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35 }));
+  board.position.set(cx, 1.85, bz);
+  if (south) board.rotation.y = Math.PI;
+  world.add(board);
+  box(4.9, 2.8, 0.1, M.metalDark, cx, 1.85, fz, world, false);
+
+  // proyector en techo
+  box(0.5, 0.16, 0.36, M.white, cx, B.h - 0.35, pz, ROOF, true);
+  cyl(0.03, 0.03, 0.35, 6, M.metal, cx, B.h - 0.1, pz, ROOF, false);
+
+  const rec = makeInteractive(board, 'Ver pizarra', () => {
+    openModal('Pizarra · ' + r.name, `
+      <h5>Contenido proyectado</h5>
+      <div class="term">${boardLines.map(l => '> ' + l).join('\n')}</div>
+      <h5>Docente</h5>
+      <p>El profesor está explicando el tema en la pizarra digital. Puedes acercarte a hablar con él.</p>
+    `);
+  });
+  rec.dynamicLabel = () => 'Leer la pizarra · ' + r.short;
+
+  // mesa del profesor (desplazada del pasillo central)
+  const tx = cx + 2.2, tz = south ? r.z1 - 2.4 : r.z0 + 2.4;
+  box(2.0, 0.08, 0.8, M.woodDark, tx, 0.76, tz);
+  box(0.08, 0.76, 0.7, M.metalDark, tx - 0.9, 0.38, tz);
+  box(0.08, 0.76, 0.7, M.metalDark, tx + 0.9, 0.38, tz);
+  box(0.35, 0.03, 0.45, M.black, tx - 0.4, 0.82, tz); // portátil cerrado
+  addCollider(tx, tz, 2.0, 0.8, 'teacher-desk');
+}
+
+teachingWall(ROOMS.aula1, 'REDES · Tema 4', [
+  'Subnetting IPv4 — máscaras /24 y /26',
+  'VLSM: reparto de direcciones por aula',
+  'Práctica: 192.168.10.0/24 en 4 subredes',
+  'Entrega de la práctica: viernes, 14:00'
+], 'aula1');
+
+teachingWall(ROOMS.aula2, 'SMR · Montaje de equipos', [
+  'Componentes: CPU, RAM, SSD, PSU',
+  'Montaje paso a paso sobre banco de trabajo',
+  'Precaución: pulsera antiestática',
+  'Examen práctico el próximo martes'
+], 'aula2');
+
+teachingWall(ROOMS.aula3, 'SMR · Sistemas operativos', [
+  'Instalación desatendida con USB',
+  'Particionado y sistema de archivos',
+  'Usuarios y permisos en Windows/Linux',
+  'Documentación en el aula virtual'
+], 'aula3');
+
+// reloj de pared y extintor en cada aula
+Object.keys(ROOMS).forEach(k => {
+  const r = ROOMS[k];
+  const cx = (r.x0 + r.x1) / 2;
+  // extintor
+  const ex = new THREE.Group();
+  ex.position.set(cx + (r.x1 - r.x0) / 2 - 0.6, 0, r.z0 + 0.2);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.5, 10), M.red);
+  body.position.y = 0.75; body.castShadow = true; ex.add(body);
+  const hose = new THREE.Mesh(boxGeo(0.03, 0.22, 0.03), M.black);
+  hose.position.set(0.1, 0.92, 0); ex.add(hose);
+  world.add(ex);
+  makeInteractive(ex, 'Extintor', () => toast('🧯 Extintor de polvo ABC · revisionado en 2025', 'ok'));
+});
+
+/* =========================================================================
+   11. TALLER DE REDES: racks con LEDs
+   ========================================================================= */
+const blinkers = [];
+const patchMat = new THREE.MeshStandardMaterial({ color: 0x1b2733, roughness: 0.6, metalness: 0.3 });
+
+function serverRack(x, z, rotY) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z); g.rotation.y = rotY;
+
+  box(0.8, 2.0, 0.9, M.metalDark, 0, 1.0, 0, g, true);
+  // frontal de cristal
+  const front = new THREE.Mesh(boxGeo(0.72, 1.85, 0.03), M.glassDark);
+  front.position.set(0, 1.0, 0.46);
+  g.add(front);
+
+  // unidades
+  for (let i = 0; i < 9; i++) {
+    const y = 0.28 + i * 0.19;
+    const unit = new THREE.Mesh(boxGeo(0.68, 0.15, 0.05), patchMat);
+    unit.position.set(0, y, 0.47);
+    g.add(unit);
+    // LEDs
+    for (let l = 0; l < 3; l++) {
+      const lm = new THREE.MeshStandardMaterial({
+        color: 0x2bff8f, emissive: 0x2bff8f, emissiveIntensity: 1.4, roughness: 0.4
+      });
+      const led = new THREE.Mesh(boxGeo(0.03, 0.03, 0.02), lm);
+      led.position.set(-0.24 + l * 0.09, y, 0.5);
+      g.add(led);
+      blinkers.push({ mat: lm, phase: rand(0, 6.28), speed: rand(2, 7) });
+    }
+  }
+  // puertos RJ45
+  for (let i = 0; i < 6; i++) {
+    const p = new THREE.Mesh(boxGeo(0.06, 0.05, 0.02), M.metal);
+    p.position.set(-0.2 + i * 0.085, 1.72, 0.5);
+    g.add(p);
+  }
+  world.add(g);
+  addCollider(x, z, 0.95, 1.0, 'rack');
+
+  makeInteractive(g, 'Revisar rack', () => {
+    toast('🗄️ Rack 42U · 12 puertos activos, 3 VLANs, latencia 0,4 ms', 'ok');
+  });
+  return g;
+}
+serverRack(6.6, -8.8, 0);
+serverRack(7.9, -8.8, 0);
+serverRack(9.2, -8.8, 0);
+serverRack(10.5, -8.8, 0);
+
+// mesa de taller con equipos abiertos
+(function workshopTable() {
+  const x = 12.5, z = -5.5;
+  box(3.0, 0.08, 1.3, M.woodDark, x, 0.88, z);
+  [-1.3, 1.3].forEach(d => box(0.1, 0.88, 1.2, M.metalDark, x + d, 0.44, z));
+  // torre abierta
+  box(0.5, 0.6, 0.5, M.metalDark, x - 0.8, 1.22, z);
+  box(0.42, 0.4, 0.02, M.plastic, x - 0.8, 1.22, z + 0.26, world, false);
+  // cables
+  for (let i = 0; i < 5; i++) {
+    const c = cyl(0.02, 0.02, 1.0, 5, S(0x2a2f36, 0.9), x - 0.2 + i * 0.25, 0.95, z + 0.3, world, false);
+    c.rotation.z = Math.PI / 2 + rand(-0.1, 0.1);
+    c.rotation.y = rand(-0.3, 0.3);
+  }
+})();
+
+// pizarra de rack / patch panel en pared
+(function patchPanelWall() {
+  const tex = boardTexture('TOPOLOGÍA DE RED', [
+    'Router —— Switch —— 24 PC',
+    'VLAN 10: aulas · VLAN 20: wifi',
+    'Servidor DHCP: 10.0.0.10'
+  ], '#7fe3b4');
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.9),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25 }));
+  b.position.set(13.6, 1.9, -9.82);
+  world.add(b);
+  makeInteractive(b, 'Ver topología', () => openModal('Topología de red del centro', `
+    <h5>Esquema</h5>
+    <div class="term">Internet
+  |
+[Router] 10.0.0.1
+  |
+[Switch core 24p]
+  |--- VLAN 10  Aulas de informática
+  |--- VLAN 20  Wifi alumnado
+  |--- VLAN 30  Administración
+  |
+[Servidor DHCP/DNS] 10.0.0.10</div>
+    <h5>Práctica en curso</h5>
+    <p>El alumnado de 2º de SMR está configurando VLANs y probando la conectividad con <code>ping</code> y <code>traceroute</code>.</p>
+  `));
+})();
+
+/* =========================================================================
+   12. CAFETERÍA
+   ========================================================================= */
+(function cafeteria() {
+  const r = ROOMS.cafe;
+
+  // barra
+  box(5.6, 0.12, 1.0, M.woodDark, -12.4, 1.0, 8.4);
+  box(5.4, 0.95, 0.85, M.wood, -12.4, 0.48, 8.4);
+  // cafetera y vitrina
+  box(0.6, 0.55, 0.5, M.metalDark, -14.0, 1.3, 8.4);
+  box(0.4, 0.2, 0.4, M.black, -14.0, 1.62, 8.4, world, false);
+  box(1.6, 0.6, 0.7, M.glassDark, -10.6, 1.36, 8.4, world, false);
+  addCollider(-12.4, 8.4, 5.6, 1.0, 'bar');
+
+  // menú
+  const menu = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.76),
+    new THREE.MeshStandardMaterial({ map: menuTexture(), roughness: 0.7, emissive: 0xffffff, emissiveMap: menuTexture(), emissiveIntensity: 0.28 }));
+  menu.position.set(-12.4, 2.5, 9.82);
+  menu.rotation.y = Math.PI;
+  world.add(menu);
+
+  // mesas redondas
+  const tablePos = [[-14.2, 3.4], [-11.4, 3.4], [-8.4, 3.4], [-14.2, 6.0], [-11.4, 6.0], [-8.4, 6.0]];
+  tablePos.forEach(([x, z]) => {
+    cyl(0.62, 0.62, 0.07, 14, M.woodLight, x, 0.74, z);
+    cyl(0.06, 0.06, 0.7, 8, M.metalDark, x, 0.37, z);
+    cyl(0.34, 0.34, 0.04, 10, M.metalDark, x, 0.03, z);
+    addCollider(x, z, 1.0, 1.0, 'table');
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.4;
+      const cx = x + Math.cos(a) * 0.95, cz = z + Math.sin(a) * 0.95;
+      const ch = new THREE.Group();
+      ch.position.set(cx, 0, cz);
+      ch.rotation.y = -a + Math.PI / 2;
+      const seat = new THREE.Mesh(boxGeo(0.42, 0.06, 0.42), M.chairTeal);
+      seat.position.y = 0.45; seat.castShadow = true; ch.add(seat);
+      const bk = new THREE.Mesh(boxGeo(0.4, 0.4, 0.05), M.chairTeal);
+      bk.position.set(0, 0.68, 0.19); ch.add(bk);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+        const leg = new THREE.Mesh(boxGeo(0.04, 0.45, 0.04), M.metalDark);
+        leg.position.set(sx * 0.16, 0.22, sz * 0.16); ch.add(leg);
+      });
+      world.add(ch);
+    }
+  });
+
+  // máquinas expendedoras
+  const vTex = vendingTexture();
+  function vending(x, z, rotY, interactive) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z); g.rotation.y = rotY;
+    box(1.1, 1.95, 0.8, M.plastic, 0, 0.98, 0, g, true);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.85),
+      new THREE.MeshStandardMaterial({ map: vTex, emissive: 0xffffff, emissiveMap: vTex, emissiveIntensity: 0.55, roughness: 0.6 }));
+    face.position.set(0, 1.0, 0.41);
+    g.add(face);
+    world.add(g);
+    addCollider(x, z, Math.abs(Math.cos(rotY)) * 1.1 + Math.abs(Math.sin(rotY)) * 0.8,
+      Math.abs(Math.sin(rotY)) * 1.1 + Math.abs(Math.cos(rotY)) * 0.8, 'vending');
+    if (interactive) {
+      makeInteractive(g, 'Comprar una lata', () => dispenseCan(x, z, rotY));
+    }
+    return g;
+  }
+  vending(-7.2, 2.7, 0, true);
+  vending(-6.1, 2.7, 0, false);
+
+  // taburetes de barra
+  for (let i = 0; i < 3; i++) {
+    const x = -13.6 + i * 1.3;
+    cyl(0.18, 0.18, 0.06, 10, M.chairRed, x, 0.7, 7.5);
+    cyl(0.04, 0.04, 0.7, 6, M.metal, x, 0.35, 7.5);
+  }
+})();
+
+/* Latas con física simple */
+const cans = [];
+function dispenseCan(x, z, rotY) {
+  const mat = S(0xd2453f, 0.35, 0.6);
+  const can = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10), mat);
+  const dx = Math.sin(rotY) * 0.7, dz = Math.cos(rotY) * 0.7;
+  can.position.set(x + dx, 0.62, z + dz);
+  can.castShadow = true;
+  world.add(can);
+  cans.push({ mesh: can, vy: 1.0, vx: dx * 2.4, vz: dz * 2.4, spin: rand(-6, 6), rest: false });
+  toast('🥤 ¡Cae una lata! Que no se te olvide recogerla', 'ok');
+}
+
+/* =========================================================================
+   13. RECEPCIÓN Y CONSERJERÍA
+   ========================================================================= */
+(function reception() {
+  // mostrador junto al muro oeste, dejando libre el paso entrada -> pasillo
+  const g = new THREE.Group();
+  g.position.set(-3.5, 0, 6.4);
+  box(3.4, 1.05, 0.85, M.woodDark, 0, 0.53, 0, g);
+  box(3.6, 0.09, 0.95, M.woodLight, 0, 1.1, 0, g);
+  box(0.85, 1.05, 2.6, M.woodDark, -1.3, 0.53, -1.6, g);
+  world.add(g);
+  addCollider(-3.5, 6.4, 3.4, 0.85, 'reception');
+  addCollider(-4.8, 4.8, 0.85, 2.6, 'reception');
+
+  // monitor de conserjería (sobre el mostrador)
+  box(0.55, 0.36, 0.04, M.black, -4.2, 1.32, 6.4, world, true);
+  box(0.2, 0.04, 0.16, M.metalDark, -4.2, 1.14, 6.4, world, false);
+  box(0.4, 0.02, 0.14, M.plastic, -4.2, 1.16, 6.65, world, false);
+
+  // silla de oficina tras el mostrador
+  cyl(0.22, 0.22, 0.08, 10, M.chairBlue, -3.5, 0.44, 7.2);
+  cyl(0.04, 0.04, 0.42, 6, M.metal, -3.5, 0.22, 7.2);
+
+  // tablón de anuncios
+  const tex = boardNoticeTexture();
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.0),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
+  board.position.set(3.9, 1.75, 9.82);
+  board.rotation.y = Math.PI;
+  world.add(board);
+  box(3.6, 2.2, 0.08, M.woodDark, 3.9, 1.75, 9.88, world, false);
+  makeInteractive(board, 'Ver tablón', () => openModal('Tablón de anuncios · Conserjería', `
+    <h5>Horario · 2º SMR (Aula 1)</h5>
+    <table>
+      <tr><th>Hora</th><th>Lunes</th><th>Martes</th><th>Miércoles</th></tr>
+      <tr><td>08:30</td><td>Redes</td><td>Sistemas</td><td>Redes</td></tr>
+      <tr><td>10:15</td><td>Montaje</td><td>Redes</td><td>FOL</td></tr>
+      <tr><td>11:15</td><td colspan="3">Descanso · Cafetería</td></tr>
+      <tr><td>11:45</td><td>Hardware</td><td>Aplicaciones</td><td>Taller</td></tr>
+      <tr><td>13:30</td><td colspan="3">Tutoría / Prácticas</td></tr>
+    </table>
+    <h5>Avisos</h5>
+    <p>· Examen de subnetting el viernes en el Aula 1.<br>
+       · Plazo de matrícula de 1º abierto hasta el 30.<br>
+       · Las taquillas del pasillo se asignan en conserjería.</p>
+  `));
+  makeInteractive(g, 'Hablar con conserjería', () => openModal('Conserjería', `
+    <h5>Mostrador de atención</h5>
+    <p>«Buenos días. ¿Vienes a por la taquilla o a preguntar por el horario de 1º de SMR?
+    Las aulas de informática están al fondo del pasillo, a la izquierda.»</p>
+    <h5>Información del centro</h5>
+    <table>
+      <tr><th>Horario</th><td>08:30 – 14:30</td></tr>
+      <tr><th>Aulas</th><td>Aula 1, Aula 2, Aula 3, Taller de Redes</td></tr>
+      <tr><th>Ciclos</th><td>SMR · Sistemas Microinformáticos y Redes</td></tr>
+      <tr><th>Dirección</th><td>Subida Montecastelo, Vigo</td></tr>
+    </table>
+  `));
+
+  // planta decorativa
+  cyl(0.3, 0.24, 0.36, 8, M.plinth, 4.5, 0.18, 8.4);
+  for (let i = 0; i < 5; i++) {
+    const l = cyl(0.06, 0.2, 0.7, 5, M.leaf, 4.5 + rand(-0.15, 0.15), 0.7, 8.4 + rand(-0.15, 0.15));
+    l.rotation.z = rand(-0.5, 0.5); l.rotation.x = rand(-0.5, 0.5);
+  }
+})();
+
+/* =========================================================================
+   14. PASILLO: taquillas, tablones, extintores, papeleras
+   ========================================================================= */
+(function corridor() {
+  // Taquillas instanciadas
+  const lockerGeo = boxGeo(0.42, 1.75, 0.5);
+  const lockerMat = S(0x3f6f8f, 0.6, 0.25);
+  const count = 24;
+  const lockers = new THREE.InstancedMesh(lockerGeo, lockerMat, count);
+  lockers.castShadow = true; lockers.receiveShadow = true;
+  const m4 = new THREE.Matrix4();
+  let i = 0;
+  for (let x = -8.4; x <= -2.4; x += 0.44) {
+    if (i >= count) break;
+    m4.makeTranslation(x, 0.9, -1.38);
+    lockers.setMatrixAt(i++, m4);
+  }
+  for (let x = 2.4; x <= 8.4; x += 0.44) {
+    if (i >= count) break;
+    m4.makeTranslation(x, 0.9, -1.38);
+    lockers.setMatrixAt(i++, m4);
+  }
+  world.add(lockers);
+  addCollider(-5.4, -1.38, 6.4, 0.52, 'lockers');
+  addCollider(5.4, -1.38, 6.4, 0.52, 'lockers');
+
+  // tablones en el pasillo
+  const tex = boardNoticeTexture();
+  [[-3.2, 1.86, -1.56], [3.2, 1.86, 1.56]].forEach(([x, y, z], k) => {
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.5),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+    b.position.set(x, y, z);
+    b.rotation.y = k === 0 ? 0 : Math.PI;
+    world.add(b);
+    box(2.8, 1.7, 0.07, M.woodDark, x, y, z + (k === 0 ? -0.05 : 0.05), world, false);
+    makeInteractive(b, 'Leer tablón', () => openModal('Tablón del pasillo', `
+      <h5>Actividades de la semana</h5>
+      <p>· Taller abierto de montaje de equipos (martes, 16:00).<br>
+         · Charla de ciberseguridad en el Aula 2.<br>
+         · Torneo de lan-party en la cafetería el viernes.</p>
+      <h5>Prácticas en empresa</h5>
+      <p>Consulta el listado de empresas colaboradoras en conserjería.</p>
+    `));
+  });
+
+  // extintores y papeleras
+  [-6.6, 6.6].forEach(x => {
+    const ex = new THREE.Group();
+    ex.position.set(x, 0, -1.58);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.52, 10), M.red);
+    body.position.y = 0.95; body.castShadow = true; ex.add(body);
+    ex.add(new THREE.Mesh(boxGeo(0.04, 0.18, 0.04), M.black));
+    world.add(ex);
+  });
+  [[-12.4, 1.2], [12.4, -1.2], [2.6, 1.15]].forEach(([x, z]) => {
+    cyl(0.19, 0.16, 0.5, 10, M.metalDark, x, 0.25, z);
+    addCollider(x, z, 0.4, 0.4, 'bin');
+  });
+
+  // señales de evacuación
+  const exitMat = new THREE.MeshStandardMaterial({ color: 0x116b3a, emissive: 0x1fbf6b, emissiveIntensity: 0.7 });
+  [[-3.6, 2.85, -1.55], [3.6, 2.85, 1.55]].forEach(([x, y, z]) => {
+    box(0.7, 0.26, 0.04, exitMat, x, y, z, world, false);
+  });
+})();
+
+/* =========================================================================
+   15. PERSONAJE JUGABLE
+   ========================================================================= */
+function buildPerson(opts = {}) {
+  const skin = S(opts.skin ?? 0xe8b98f, 0.85);
+  const shirt = S(opts.shirt ?? 0x2f6fd0, 0.85);
+  const pants = S(opts.pants ?? 0x2b3138, 0.9);
+  const shoe = S(opts.shoe ?? 0x1a1e23, 0.8);
+  const hair = S(opts.hair ?? 0x2a1f18, 0.9);
+
+  const root = new THREE.Group();
+
+  const legL = new THREE.Group(); legL.position.set(-0.115, 0.82, 0);
+  const legR = new THREE.Group(); legR.position.set(0.115, 0.82, 0);
+  [legL, legR].forEach(leg => {
+    const thigh = new THREE.Mesh(boxGeo(0.17, 0.82, 0.19), pants);
+    thigh.position.y = -0.41; thigh.castShadow = true; leg.add(thigh);
+    const foot = new THREE.Mesh(boxGeo(0.17, 0.09, 0.28), shoe);
+    foot.position.set(0, -0.82, 0.05); leg.add(foot);
+    root.add(leg);
+  });
+
+  const torso = new THREE.Mesh(boxGeo(0.44, 0.6, 0.26), shirt);
+  torso.position.y = 1.12; torso.castShadow = true; root.add(torso);
+  // detalle mochila / chaleco
+  const accent = new THREE.Mesh(boxGeo(0.46, 0.08, 0.28), S(opts.accent ?? 0xffffff, 0.8));
+  accent.position.y = 0.9; root.add(accent);
+
+  const armL = new THREE.Group(); armL.position.set(-0.28, 1.36, 0);
+  const armR = new THREE.Group(); armR.position.set(0.28, 1.36, 0);
+  [armL, armR].forEach(arm => {
+    const upper = new THREE.Mesh(boxGeo(0.13, 0.58, 0.15), shirt);
+    upper.position.y = -0.29; upper.castShadow = true; arm.add(upper);
+    const hand = new THREE.Mesh(boxGeo(0.13, 0.13, 0.15), skin);
+    hand.position.y = -0.62; arm.add(hand);
+    root.add(arm);
+  });
+
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.08, 8), skin);
+  neck.position.y = 1.46; root.add(neck);
+
+  const head = new THREE.Mesh(boxGeo(0.26, 0.28, 0.25), skin);
+  head.position.y = 1.62; head.castShadow = true; root.add(head);
+
+  const hairMesh = new THREE.Mesh(boxGeo(0.28, 0.1, 0.27), hair);
+  hairMesh.position.y = 1.75; root.add(hairMesh);
+
+  // ojos (orientados a +Z local)
+  [-1, 1].forEach(s => {
+    const eye = new THREE.Mesh(boxGeo(0.045, 0.05, 0.02), M.black);
+    eye.position.set(s * 0.07, 1.63, 0.127);
+    root.add(eye);
+  });
+
+  root.userData.parts = { legL, legR, armL, armR, head, torso };
+  root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return root;
+}
+
+const player = {
+  pos: new THREE.Vector3(0, 0, 18),   // fuera, delante de la entrada
+  vel: new THREE.Vector3(),
+  rot: Math.PI,                        // mirando al edificio (-Z)
+  height: 1.7,
+  radius: 0.34,
+  onGround: true,
+  seated: false,
+  speedWalk: 3.1,
+  speedRun: 6.0,
+  moving: false,
+  animT: 0
+};
+
+const avatar = buildPerson({ shirt: 0x2f6fd0, pants: 0x27303a, hair: 0x2a1f18, accent: 0xffcf66 });
+avatar.position.copy(player.pos);
+world.add(avatar);
+
+/* =========================================================================
+   16. NPCs
+   ========================================================================= */
+const npcs = [];
+const INTERACT_RANGE_NPC = 2.6;
+
+const DIALOGOS = {
+  alumna: [
+    'Estamos con el subnetting… el /26 me lía un montón, ¿tú lo entiendes?',
+    'Acabo de montar mi primer equipo, ¡y arranca a la primera!',
+    'En el taller hay que entregar la práctica de VLANs el viernes.',
+    '¿Vas a la cafetería? El café de la máquina está… bueno, es café.'
+  ],
+  alumno: [
+    'Estoy descargando las imágenes ISO para el examen de sistemas.',
+    'El profe dice que el próximo día hacemos un ping a toda la red.',
+    'Me he dejado el pendrive en el aula, vuelvo ahora.',
+    'Las taquillas del pasillo se piden en conserjería, ¿lo sabías?'
+  ],
+  profesor: [
+    'Hoy toca subredes: acordaos de que una /24 son 256 direcciones.',
+    'El examen práctico será en el taller de redes, con equipos reales.',
+    'Si el switch no enciende, revisad primero la alimentación.',
+    'Recordad: documentar la práctica vale tanto como configurarla.'
+  ],
+  conserje: [
+    'Las aulas de informática están al fondo del pasillo.',
+    'Para las taquillas necesito tu DNI, por favor.',
+    'La cafetería cierra a las 14:00, pero la máquina funciona todo el día.'
+  ]
+};
+
+function createNPC(cfg) {
+  const g = buildPerson(cfg.look);
+  g.position.set(cfg.pos[0], 0, cfg.pos[1]);
+  g.rotation.y = cfg.rot ?? 0;
+  world.add(g);
+
+  const npc = {
+    group: g,
+    name: cfg.name,
+    tipo: cfg.tipo,
+    lines: DIALOGOS[cfg.tipo] || DIALOGOS.alumno,
+    lineIdx: Math.floor(Math.random() * 6),
+    path: cfg.path || null,
+    wp: 0,
+    speed: cfg.speed || 1.15,
+    seated: cfg.seated || false,
+    talking: 0,
+    animT: rand(0, 10),
+    bubbleUntil: 0
+  };
+  npcs.push(npc);
+  return npc;
+}
+
+// --- Alumnos sentados en el Aula 1 y 2 (tecleando)
+function seatStudent(x, z, rotY, tipo, look) {
+  const n = createNPC({
+    name: tipo === 'profesor' ? 'Profesor' : 'Alumno/a',
+    tipo, pos: [x, z], rot: rotY, look, seated: true
+  });
+  n.group.position.y = -0.36;    // sentado (altura de la silla)
+  const p = n.group.userData.parts;
+  p.legL.rotation.x = -1.35; p.legR.rotation.x = -1.35;
+  p.armL.rotation.x = -1.15; p.armR.rotation.x = -1.15;
+  p.armL.rotation.z = 0.15; p.armR.rotation.z = -0.15;
+  n.group.traverse(o => { if (o.isMesh) o.castShadow = false; });
+  return n;
+}
+
+seatStudent(-14.4, -5.48, Math.PI, 'alumna', { shirt: 0xc75b8a, pants: 0x2f3640, hair: 0x4a2f1c, skin: 0xf0c39b });
+seatStudent(-8.4, -3.88, Math.PI, 'alumno', { shirt: 0x3f8f6d, pants: 0x2b3138, hair: 0x1e1610, skin: 0xd9a072 });
+seatStudent(-12.6, -2.28, Math.PI, 'alumno', { shirt: 0xe0a13c, pants: 0x333b44, hair: 0x6b4a2a, skin: 0xf0c9a4 });
+seatStudent(-2.0, -5.48, Math.PI, 'alumna', { shirt: 0x8a5bc7, pants: 0x2a3038, hair: 0x7a4b2a, skin: 0xe8b98f });
+seatStudent(2.0, -3.88, Math.PI, 'alumno', { shirt: 0x4a6f9e, pants: 0x262c33, hair: 0x2a1f18, skin: 0xc98c62 });
+
+// --- Profesor explicando frente a la pizarra del Aula 1
+(function teacher() {
+  const n = createNPC({
+    name: 'Xoán · Profesor de Redes', tipo: 'profesor',
+    pos: [-10.6, -8.2], rot: 0,
+    look: { shirt: 0x2c4a6b, pants: 0x24292f, hair: 0x4a4a4a, skin: 0xe8b98f, accent: 0xd8d8d8 }
+  });
+  n.teacher = true;
+})();
+
+// --- Alumnos caminando por el pasillo
+createNPC({
+  name: 'Uxía · 1º SMR', tipo: 'alumna', pos: [-8, 0.7],
+  look: { shirt: 0xd05a6a, pants: 0x2d343c, hair: 0x5b3a20, skin: 0xf0c39b },
+  path: [[-13, 0.75], [12, 0.75], [-13, 0.75]], speed: 1.25
+});
+createNPC({
+  name: 'Brais · 2º SMR', tipo: 'alumno', pos: [6, -0.75],
+  look: { shirt: 0x3a7d5c, pants: 0x2a3038, hair: 0x1e1610, skin: 0xd9a072 },
+  path: [[13, -0.75], [-12, -0.75], [13, -0.75]], speed: 1.05
+});
+createNPC({
+  name: 'Antía · 1º SMR', tipo: 'alumna', pos: [2, 0.8],
+  look: { shirt: 0x7a5bbf, pants: 0x333b44, hair: 0x2a1f18, skin: 0xf0c9a4 },
+  path: [[-4, 0.6], [4, 0.6], [10, 0.9], [4, 1.1], [-4, 0.6]], speed: 1.4
+});
+createNPC({
+  name: 'Conserje', tipo: 'conserje', pos: [1.9, 3.9], rot: -0.6,
+  look: { shirt: 0x3d4c5a, pants: 0x1f2429, hair: 0x2a2a2a, skin: 0xe0b08a, accent: 0x8fa6b8 }
+});
+
+/* Diálogo NPC (bocadillo HTML anclado en pantalla) */
+const bubbleEl = $('#npc-bubble');
+let bubbleTarget = null, bubbleUntil = 0;
+
+function talkTo(npc) {
+  const line = npc.lines[npc.lineIdx % npc.lines.length];
+  npc.lineIdx++;
+  bubbleEl.innerHTML = `<b>${npc.name}</b>${line}`;
+  bubbleEl.classList.remove('hidden');
+  bubbleTarget = npc;
+  bubbleUntil = performance.now() + 5200;
+  npc.talking = 1.8;
+  toast('💬 ' + npc.name.split(' · ')[0] + ': “' + line + '”');
+}
+
+/* Indicador flotante sobre el NPC más cercano */
+const npcRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.18, 0.26, 20),
+  new THREE.MeshBasicMaterial({ color: 0x6fdcff, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+);
+npcRing.rotation.x = -Math.PI / 2;
+npcRing.visible = false;
+scene.add(npcRing);
+
+/* =========================================================================
+   17. CONTROLES DE CÁMARA Y ENTRADA
+   ========================================================================= */
+const cam = {
+  mode: 'third',            // 'third' | 'first' | 'model'
+  orbitYaw: 0, orbitPitch: 0.30, dist: 6.0,
+  fpYaw: Math.PI, fpPitch: -0.05,
+  modelYaw: 0.9, modelPitch: 0.85, modelDist: 62
+};
+
+const keys = new Set();
+let dragging = false, lastX = 0, lastY = 0;
+
+canvas.addEventListener('pointerdown', (e) => {
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  if (cam.mode === 'model') {
+    cam.modelYaw -= dx * 0.005;
+    cam.modelPitch = clamp(cam.modelPitch + dy * 0.004, 0.25, 1.35);
+  } else if (cam.mode === 'first') {
+    cam.fpYaw -= dx * 0.0035;
+    cam.fpPitch = clamp(cam.fpPitch - dy * 0.0035, -1.1, 1.1);
+  } else {
+    cam.orbitYaw -= dx * 0.005;
+    cam.orbitPitch = clamp(cam.orbitPitch + dy * 0.004, -0.25, 1.15);
+  }
+});
+canvas.addEventListener('pointerup', (e) => {
+  dragging = false;
+  if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointercancel', () => { dragging = false; });
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  if (cam.mode === 'model') {
+    cam.modelDist = clamp(cam.modelDist * (1 + e.deltaY * 0.0011), 26, 130);
+  } else {
+    cam.dist = clamp(cam.dist * (1 + e.deltaY * 0.0011), 1.6, 16);
+  }
+}, { passive: false });
+
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
+
+  if (k === 'escape') { closeModal(); return; }
+  if (modalOpen) return;
+
+  if (k === 'v') { cycleCamera(); return; }
+  if (k === 'm') { toggleModelView(); return; }
+  if (k === 'e') { doInteract(); return; }
+
+  if (player.seated && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+    standUp();
+  }
+  keys.add(k);
+});
+window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+window.addEventListener('blur', () => keys.clear());
+
+/* =========================================================================
+   18. MODALES Y TOASTS
+   ========================================================================= */
+const modalEl = $('#modal');
+const modalTitle = $('#modal-title');
+const modalBody = $('#modal-body');
+let modalOpen = false;
+
+function openModal(title, html) {
+  modalTitle.textContent = title;
+  modalBody.innerHTML = html;
+  modalEl.classList.remove('hidden');
+  requestAnimationFrame(() => modalEl.classList.add('show'));
+  modalOpen = true;
+}
+function closeModal() {
+  modalEl.classList.remove('show');
+  setTimeout(() => modalEl.classList.add('hidden'), 180);
+  modalOpen = false;
+}
+$('#modal-close').addEventListener('click', closeModal);
+modalEl.addEventListener('click', (e) => { if (e.target === modalEl) closeModal(); });
+
+function openTerminalModal(pc) {
+  const id = String(pc.id + 1).padStart(2, '0');
+  const user = 'alumno' + ((pc.id % 24) + 1);
+  const cmd = ['ifconfig eth0', 'ip a | grep inet', 'ping -c 3 10.0.0.1', 'sudo apt update'][pc.id % 4];
+  openModal(`Terminal · Aula de informática — PC-${id}`, `
+    <h5>Sesión iniciada</h5>
+    <div class="term"><span class="p">${user}@montecastelo-pc${id}</span>:~$ ${cmd}
+<span class="c">eth0: flags=4163&lt;UP,BROADCAST,RUNNING&gt;
+      inet 10.0.${(pc.id % 4) + 1}.${20 + pc.id}  netmask 255.255.255.0
+       ether 02:42:ac:11:00:0${pc.id % 9 + 1}</span>
+PING 10.0.0.1 (10.0.0.1) 56(84) bytes of data.
+64 bytes from 10.0.0.1: icmp_seq=1 ttl=64 time=0.4${pc.id} ms
+64 bytes from 10.0.0.1: icmp_seq=2 ttl=64 time=0.3${pc.id} ms
+64 bytes from 10.0.0.1: icmp_seq=3 ttl=64 time=0.4${pc.id} ms
+
+<span class="p">${user}@montecastelo-pc${id}</span>:~$ <span style="background:#9ff0c4;color:#08130c"> </span></div>
+    <h5>Equipo</h5>
+    <table>
+      <tr><th>CPU</th><td>Intel Core i5-12400</td></tr>
+      <tr><th>RAM</th><td>16 GB DDR4</td></tr>
+      <tr><th>Disco</th><td>SSD NVMe 512 GB</td></tr>
+      <tr><th>Red</th><td>VLAN 10 · Aulas de informática</td></tr>
+    </table>
+    <p style="margin-top:12px;color:#8b9bab;font-size:11.5px">Pulsa <b>E</b> de nuevo sobre el equipo para apagarlo.</p>
+  `);
+}
+
+const toastBox = $('#toasts');
+function toast(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  toastBox.appendChild(el);
+  while (toastBox.children.length > 4) toastBox.removeChild(toastBox.firstChild);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => el.remove(), 320);
+  }, 3000);
+}
+
+/* =========================================================================
+   19. INTERACCIÓN: raycast desde el centro de la pantalla
+   ========================================================================= */
+const raycaster = new THREE.Raycaster();
+raycaster.far = 40;
+let hovered = null;
+
+function updateInteractionRay() {
+  const promptEl = $('#prompt');
+  const cross = $('#crosshair');
+
+  if (cam.mode === 'model' || modalOpen) {
+    hovered = null; outline.visible = false;
+    promptEl.classList.add('hidden'); cross.classList.remove('hot');
+    npcRing.visible = false;
+    updateInteractionRay.nearNPC = null;
+    return;
+  }
+
+  camera.getWorldDirection(_dir);
+  raycaster.set(camera.position, _dir);
+  const hits = raycaster.intersectObjects(interactRoots, true);
+
+  const eye = _eye.set(player.pos.x, player.pos.y + 1.35, player.pos.z);
+  let found = null, foundRec = null;
+  for (const h of hits) {
+    const rec = h.object.userData.rec;
+    if (!rec) continue;
+    if (h.point.distanceTo(eye) > 3.1) continue;
+    found = h.object; foundRec = rec; break;
+  }
+
+  // NPC cercano (si no hay objeto interactuable delante)
+  let nearNPC = null;
+  if (!foundRec) {
+    let best = 1e9;
+    for (const n of npcs) {
+      const d = n.group.position.distanceTo(eye);
+      if (d < INTERACT_RANGE_NPC && d < best) { best = d; nearNPC = n; }
+    }
+  }
+
+  if (foundRec) {
+    hovered = foundRec;
+    const bb = new THREE.Box3().setFromObject(foundRec.root);
+    if (!bb.isEmpty()) {
+      const size = bb.getSize(_v1), center = bb.getCenter(_v2);
+      outline.position.copy(center);
+      outline.scale.set(Math.max(size.x, 0.2) + 0.06, Math.max(size.y, 0.2) + 0.06, Math.max(size.z, 0.2) + 0.06);
+      outline.visible = true;
+    }
+    const label = foundRec.dynamicLabel ? foundRec.dynamicLabel() : foundRec.label;
+    $('#prompt-text').textContent = label;
+    promptEl.classList.remove('hidden');
+    cross.classList.add('hot');
+    npcRing.visible = false;
+  } else if (nearNPC) {
+    hovered = null; outline.visible = false;
+    $('#prompt-text').textContent = 'Hablar con ' + nearNPC.name;
+    promptEl.classList.remove('hidden');
+    cross.classList.add('hot');
+    npcRing.visible = true;
+    npcRing.position.set(nearNPC.group.position.x,
+      nearNPC.seated ? 1.0 : nearNPC.group.position.y + 2.05,
+      nearNPC.group.position.z);
+    npcRing.lookAt(camera.position);
+  } else {
+    hovered = null; outline.visible = false;
+    promptEl.classList.add('hidden'); cross.classList.remove('hot');
+    npcRing.visible = false;
+  }
+  updateInteractionRay.nearNPC = nearNPC;
+}
+const _dir = new THREE.Vector3(), _eye = new THREE.Vector3(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
+
+function doInteract() {
+  if (modalOpen || cam.mode === 'model') return;
+  if (hovered) { hovered.action(); return; }
+  const near = updateInteractionRay.nearNPC;
+  if (near) { talkTo(near); return; }
+  toast('No hay nada con lo que interactuar aquí', 'warn');
+}
+
+/* Sentarse / levantarse */
+let seatedChair = null;
+function sitOn(pos, rot) {
+  seatedChair = { pos: pos.clone(), rot };
+  player.seated = true;
+  player.pos.set(pos.x, 0, pos.z);
+  player.rot = rot;
+  player.vel.set(0, 0, 0);
+  toast('🪑 Te has sentado. Pulsa WASD o E para levantarte', 'ok');
+}
+function standUp() {
+  if (!player.seated) return;
+  player.seated = false;
+  player.pos.x += Math.sin(player.rot) * 0.85;
+  player.pos.z += Math.cos(player.rot) * 0.85;
+  toast('Te has levantado');
+}
+
+/* =========================================================================
+   20. CÁMARA: modos
+   ========================================================================= */
+const modePill = $('#mode-pill');
+function setMode(m) {
+  cam.mode = m;
+  const names = { third: 'Tercera persona', first: 'Primera persona', model: 'Vista maqueta' };
+  modePill.textContent = names[m];
+  avatar.visible = m !== 'first';
+  ROOF.visible = m !== 'model';
+  if (m === 'first') {
+    cam.fpYaw = cam.orbitYaw;
+    cam.fpPitch = -0.06;
+  }
+  if (m === 'model') {
+    toast('🏫 Vista maqueta: arrastra para orbitar, rueda para acercar');
+  }
+  document.querySelectorAll('.tp-btn[data-mode]').forEach(b =>
+    b.classList.toggle('active', b.dataset.mode === m));
+}
+function cycleCamera() {
+  setMode(cam.mode === 'third' ? 'first' : 'third');
+}
+function toggleModelView() {
+  setMode(cam.mode === 'model' ? 'third' : 'model');
+}
+
+/* =========================================================================
+   21. TELETRANSPORTES / MINIMAPA
+   ========================================================================= */
+const TELEPORTS = [
+  { id: 'entrada', label: 'Entrada', pos: [0, 14.5], rot: Math.PI, mode: 'third' },
+  { id: 'pasillo', label: 'Pasillo', pos: [0, 0], rot: Math.PI / 2, mode: 'third' },
+  { id: 'aula', label: 'Aula Info.', pos: [-10.6, -3.8], rot: Math.PI, mode: 'third' },
+  { id: 'cafe', label: 'Cafetería', pos: [-10.6, 2.4], rot: Math.PI, mode: 'third' },
+  { id: 'redes', label: 'Taller Redes', pos: [10.6, -3.2], rot: Math.PI, mode: 'third' },
+  { id: 'maqueta', label: 'Vista aérea', pos: [0, 22], rot: Math.PI, mode: 'model' },
+];
+
+const tpBox = $('#teleports');
+TELEPORTS.forEach(t => {
+  const b = document.createElement('button');
+  b.className = 'tp-btn';
+  b.textContent = t.label;
+  if (t.mode === 'model') b.dataset.mode = 'model';
+  b.addEventListener('click', () => {
+    signalStart();
+    if (t.mode === 'model') { setMode('model'); return; }
+    if (cam.mode === 'model') setMode('third');
+    player.pos.set(t.pos[0], 0, t.pos[1]);
+    player.rot = t.rot;
+    player.vel.set(0, 0, 0);
+    cam.orbitYaw = t.rot + Math.PI;
+    player.seated = false;
+    toast('📍 ' + t.label);
+  });
+  tpBox.appendChild(b);
+});
+
+/* mini-mapa */
+const mm = $('#minimap');
+const mmCtx = mm.getContext('2d');
+const MAP = { x0: -18, x1: 18, z0: -12, z1: 12 };
+function mapX(x) { return ((x - MAP.x0) / (MAP.x1 - MAP.x0)) * mm.width; }
+function mapY(z) { return ((z - MAP.z0) / (MAP.z1 - MAP.z0)) * mm.height; }
+
+function drawMinimap() {
+  const g = mmCtx, W = mm.width, H = mm.height;
+  g.clearRect(0, 0, W, H);
+
+  // fondo
+  g.fillStyle = 'rgba(8,13,18,.9)';
+  g.fillRect(0, 0, W, H);
+
+  // edificio
+  g.strokeStyle = 'rgba(140,215,255,.55)';
+  g.lineWidth = 3;
+  g.strokeRect(mapX(-16), mapY(-10), mapX(16) - mapX(-16), mapY(10) - mapY(-10));
+
+  // salas
+  const colors = {
+    aula1: 'rgba(90,150,200,.18)', aula2: 'rgba(90,150,200,.18)', aula3: 'rgba(90,150,200,.18)',
+    taller: 'rgba(120,200,160,.16)', recep: 'rgba(220,190,120,.16)', cafe: 'rgba(210,150,90,.16)'
+  };
+  for (const k in ROOMS) {
+    const r = ROOMS[k];
+    g.fillStyle = colors[k] || 'rgba(255,255,255,.06)';
+    g.fillRect(mapX(r.x0), mapY(r.z0), mapX(r.x1) - mapX(r.x0), mapY(r.z1) - mapY(r.z0));
+  }
+  // pasillo
+  g.fillStyle = 'rgba(255,255,255,.10)';
+  g.fillRect(mapX(-16), mapY(-1.7), mapX(16) - mapX(-16), mapY(1.7) - mapY(-1.7));
+
+  // etiquetas
+  g.font = '600 11px Inter, sans-serif';
+  g.fillStyle = 'rgba(220,235,245,.7)';
+  g.textAlign = 'center';
+  const labels = [['AULA 1', -10.6, -6], ['AULA 2', 0, -6], ['REDES', 10.6, -6],
+                  ['CAFETERÍA', -10.6, 6], ['RECEP.', 0, 6], ['AULA 3', 10.6, 6]];
+  labels.forEach(([t, x, z]) => g.fillText(t, mapX(x), mapY(z)));
+
+  // NPCs
+  npcs.forEach(n => {
+    g.beginPath();
+    g.arc(mapX(n.group.position.x), mapY(n.group.position.z), 3, 0, 7);
+    g.fillStyle = n.tipo === 'profesor' ? '#ffcf66' : (n.tipo === 'conserje' ? '#9fd0ff' : '#7fe3b4');
+    g.fill();
+  });
+
+  // jugador
+  const px = mapX(player.pos.x), py = mapY(player.pos.z);
+  g.save();
+  g.translate(px, py);
+  g.rotate(-player.rot);
+  g.beginPath();
+  g.moveTo(0, -9); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6);
+  g.closePath();
+  g.fillStyle = '#5cc8ff';
+  g.shadowColor = '#5cc8ff'; g.shadowBlur = 10;
+  g.fill();
+  g.restore();
+  g.shadowBlur = 0;
+
+  // marco entrada
+  g.fillStyle = 'rgba(92,200,255,.85)';
+  g.fillRect(mapX(-2), mapY(10) - 3, mapX(2) - mapX(-2), 5);
+}
+
+/* =========================================================================
+   22. FÍSICA / LÓGICA DEL JUGADOR
+   ========================================================================= */
+const clock = new THREE.Clock();
+let fpsAcc = 0, fpsFrames = 0;
+const fpsEl = $('#fps');
+
+function updatePlayer(dt) {
+  const active = cam.mode !== 'model' && !modalOpen;
+
+  let ix = 0, iz = 0;
+  if (active && !player.seated) {
+    if (keys.has('w') || keys.has('arrowup')) iz += 1;
+    if (keys.has('s') || keys.has('arrowdown')) iz -= 1;
+    if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
+    if (keys.has('d') || keys.has('arrowright')) ix += 1;
+  }
+
+  const running = keys.has('shift');
+  const speed = running ? player.speedRun : player.speedWalk;
+
+  // dirección relativa a la cámara
+  const yaw = cam.mode === 'first' ? cam.fpYaw : cam.orbitYaw;
+  const fwdX = -Math.sin(yaw), fwdZ = -Math.cos(yaw);
+  const rgtX = Math.cos(yaw), rgtZ = -Math.sin(yaw);
+
+  let mx = fwdX * iz + rgtX * ix;
+  let mz = fwdZ * iz + rgtZ * ix;
+  const len = Math.hypot(mx, mz);
+  player.moving = len > 0.01;
+
+  if (player.moving) {
+    mx /= len; mz /= len;
+    const dx = mx * speed * dt, dz = mz * speed * dt;
+    const r = player.radius;
+    // si el jugador quedase atrapado dentro de un obstáculo, se permite salir
+    const stuck = collides(player.pos.x, player.pos.z, r);
+
+    // eje X
+    const nx = player.pos.x + dx;
+    if (!collides(nx, player.pos.z, r) || stuck) player.pos.x = nx;
+    // eje Z
+    const nz = player.pos.z + dz;
+    if (!collides(player.pos.x, nz, r) || stuck) player.pos.z = nz;
+
+    // rotación suave hacia la dirección de movimiento
+    const targetRot = Math.atan2(mx, mz);
+    let diff = targetRot - player.rot;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    player.rot += diff * Math.min(1, dt * 12);
+  }
+
+  // límites del mundo
+  player.pos.x = clamp(player.pos.x, -110, 110);
+  player.pos.z = clamp(player.pos.z, -100, 105);
+
+  // salto y gravedad
+  if (active && !player.seated && keys.has(' ') && player.onGround) {
+    player.vel.y = 5.6;
+    player.onGround = false;
+  }
+  player.vel.y -= 17 * dt;
+  player.pos.y += player.vel.y * dt;
+  if (player.pos.y <= 0) {
+    player.pos.y = 0;
+    player.vel.y = 0;
+    player.onGround = true;
+  }
+
+  // avatar
+  avatar.position.set(player.pos.x, player.pos.y, player.pos.z);
+  avatar.rotation.y = player.rot;
+
+  const parts = avatar.userData.parts;
+  const seatedPose = player.seated;
+  if (seatedPose) {
+    parts.legL.rotation.x = -1.35; parts.legR.rotation.x = -1.35;
+    parts.armL.rotation.x = -1.0; parts.armR.rotation.x = -1.0;
+    avatar.position.y = -0.36;
+  } else if (!player.onGround) {
+    const t = clamp(player.vel.y / 6, -1, 1);
+    parts.legL.rotation.x = -0.4 - t * 0.2;
+    parts.legR.rotation.x = -0.25 + t * 0.15;
+    parts.armL.rotation.x = -0.9; parts.armR.rotation.x = -0.9;
+    parts.armL.rotation.z = 0.3; parts.armR.rotation.z = -0.3;
+  } else if (player.moving) {
+    player.animT += dt * (running ? 13 : 8.5);
+    const s = Math.sin(player.animT);
+    const amp = running ? 0.85 : 0.55;
+    parts.legL.rotation.x = s * amp;
+    parts.legR.rotation.x = -s * amp;
+    parts.armL.rotation.x = -s * amp * 0.9;
+    parts.armR.rotation.x = s * amp * 0.9;
+    parts.armL.rotation.z = 0.06; parts.armR.rotation.z = -0.06;
+    avatar.position.y += Math.abs(Math.sin(player.animT)) * (running ? 0.07 : 0.035);
+  } else {
+    player.animT += dt * 2;
+    const b = Math.sin(player.animT) * 0.02;
+    parts.legL.rotation.x = lerp(parts.legL.rotation.x, 0, dt * 8);
+    parts.legR.rotation.x = lerp(parts.legR.rotation.x, 0, dt * 8);
+    parts.armL.rotation.x = lerp(parts.armL.rotation.x, 0.05, dt * 8);
+    parts.armR.rotation.x = lerp(parts.armR.rotation.x, 0.05, dt * 8);
+    parts.armL.rotation.z = 0.08 + b; parts.armR.rotation.z = -0.08 - b;
+  }
+}
+
+/* =========================================================================
+   23. ACTUALIZACIÓN DE CÁMARA
+   ========================================================================= */
+function updateCamera(dt) {
+  if (cam.mode === 'model') {
+    const cy = Math.cos(cam.modelPitch), sy = Math.sin(cam.modelPitch);
+    const d = cam.modelDist;
+    camera.position.set(
+      Math.sin(cam.modelYaw) * cy * d,
+      2 + sy * d,
+      Math.cos(cam.modelYaw) * cy * d
+    );
+    camera.lookAt(0, 1.5, 0);
+    return;
+  }
+
+  if (cam.mode === 'first') {
+    camera.position.set(player.pos.x, player.pos.y + 1.62, player.pos.z);
+    camera.rotation.set(cam.fpPitch, cam.fpYaw, 0);
+    return;
+  }
+
+  // tercera persona orbital
+  const tx = player.pos.x, ty = player.pos.y + 1.35, tz = player.pos.z;
+  const cp = Math.cos(cam.orbitPitch), sp = Math.sin(cam.orbitPitch);
+  const dist = cam.dist;
+
+  let px = tx + Math.sin(cam.orbitYaw) * cp * dist;
+  let py = ty + sp * dist;
+  let pz = tz + Math.cos(cam.orbitYaw) * cp * dist;
+
+  // evitar que la cámara se meta bajo el suelo
+  py = Math.max(py, 0.55);
+
+  camera.position.lerp(_v3.set(px, py, pz), 1 - Math.pow(0.001, dt));
+  camera.lookAt(tx, ty, tz);
+}
+const _v3 = new THREE.Vector3();
+
+/* =========================================================================
+   24. NPCs: animación
+   ========================================================================= */
+function updateNPCs(dt, t) {
+  for (const n of npcs) {
+    const p = n.group.userData.parts;
+    n.animT += dt;
+
+    if (n.path && !n.seated) {
+      const target = n.path[n.wp];
+      const dx = target[0] - n.group.position.x;
+      const dz = target[1] - n.group.position.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.35) {
+        n.wp = (n.wp + 1) % n.path.length;
+      } else {
+        const vx = (dx / d) * n.speed, vz = (dz / d) * n.speed;
+        n.group.position.x += vx * dt;
+        n.group.position.z += vz * dt;
+        const targetRot = Math.atan2(vx, vz);
+        let diff = targetRot - n.group.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        n.group.rotation.y += diff * Math.min(1, dt * 6);
+
+        const s = Math.sin(n.animT * 7.5);
+        p.legL.rotation.x = s * 0.5;
+        p.legR.rotation.x = -s * 0.5;
+        p.armL.rotation.x = -s * 0.42;
+        p.armR.rotation.x = s * 0.42;
+        p.armL.rotation.z = 0.06; p.armR.rotation.z = -0.06;
+        n.group.position.y = Math.abs(Math.sin(n.animT * 7.5)) * 0.03;
+      }
+    } else if (n.seated) {
+      // teclear
+      const type = Math.sin(n.animT * 11);
+      p.armL.rotation.x = -1.15 + type * 0.09;
+      p.armR.rotation.x = -1.15 - type * 0.09;
+      const hb = Math.sin(n.animT * 1.6) * 0.025;
+      p.head.rotation.x = hb;
+    } else if (n.teacher) {
+      // profesor gesticulando
+      const g = Math.sin(n.animT * 2.1);
+      p.armR.rotation.x = -1.25 + g * 0.35;
+      p.armR.rotation.z = -0.35 + g * 0.12;
+      p.armL.rotation.x = -0.15 + Math.sin(n.animT * 1.7) * 0.12;
+      p.head.rotation.y = Math.sin(n.animT * 1.1) * 0.35;
+      p.torso.rotation.y = Math.sin(n.animT * 0.9) * 0.08;
+    } else {
+      // quieto respirando
+      const b = Math.sin(n.animT * 1.8);
+      p.armL.rotation.x = 0.05 + b * 0.04;
+      p.armR.rotation.x = 0.05 - b * 0.04;
+      p.head.rotation.y = Math.sin(n.animT * 0.7) * 0.3;
+    }
+
+    // reacción al hablar
+    if (n.talking > 0) {
+      n.talking -= dt;
+      p.head.rotation.x = Math.sin(t * 14) * 0.06;
+    }
+  }
+}
+
+/* =========================================================================
+   25. OBJETOS DINÁMICOS: latas, puertas, LEDs
+   ========================================================================= */
+function updateDoors(dt) {
+  for (const d of doors) {
+    const diff = d.target - d.angle;
+    if (Math.abs(diff) > 0.0015) {
+      d.angle += diff * Math.min(1, dt * 7);
+      d.pivot.rotation.y = d.pivot.userData.baseRot + d.angle;
+    }
+  }
+}
+
+function updateCans(dt) {
+  for (let i = cans.length - 1; i >= 0; i--) {
+    const c = cans[i];
+    if (c.rest) {
+      c.life = (c.life || 0) + dt;
+      if (c.life > 25) { world.remove(c.mesh); c.mesh.geometry.dispose(); cans.splice(i, 1); }
+      continue;
+    }
+    c.vy -= 16 * dt;
+    c.mesh.position.x += c.vx * dt;
+    c.mesh.position.z += c.vz * dt;
+    c.mesh.position.y += c.vy * dt;
+    c.mesh.rotation.z += c.spin * dt;
+
+    if (c.mesh.position.y <= 0.06) {
+      c.mesh.position.y = 0.06;
+      if (Math.abs(c.vy) < 1.2) {
+        c.vy = 0; c.rest = true; c.life = 0;
+        c.mesh.rotation.z = Math.PI / 2 * (Math.random() > 0.5 ? 1 : -1);
+        c.mesh.rotation.x = Math.PI / 2;
+        c.mesh.position.y = 0.035;
+      } else {
+        c.vy = -c.vy * 0.42;
+        c.vx *= 0.7; c.vz *= 0.7; c.spin *= 0.7;
+      }
+    }
+  }
+}
+
+function updateBlinkers(t) {
+  for (const b of blinkers) {
+    const v = 0.35 + Math.abs(Math.sin(t * b.speed + b.phase)) * 1.9;
+    b.mat.emissiveIntensity = v;
+  }
+}
+
+/* =========================================================================
+   26. BUCLE PRINCIPAL
+   ========================================================================= */
+let running = false;
+let elapsed = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (!running) { renderer.render(scene, camera); return; }
+  elapsed += dt;
+
+  updatePlayer(dt);
+  updateCamera(dt);
+  updateNPCs(dt, elapsed);
+  updateDoors(dt);
+  updateCans(dt);
+  updateBlinkers(elapsed);
+  updateInteractionRay();
+  drawMinimap();
+
+  // burbuja NPC
+  if (bubbleTarget) {
+    if (performance.now() > bubbleUntil) {
+      bubbleEl.classList.add('hidden');
+      bubbleTarget = null;
+    } else {
+      const p = _v1.set(bubbleTarget.group.position.x,
+        bubbleTarget.seated ? 1.15 : bubbleTarget.group.position.y + 2.1,
+        bubbleTarget.group.position.z).project(camera);
+      if (p.z < 1) {
+        bubbleEl.style.left = ((p.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+        bubbleEl.style.top = ((-p.y * 0.5 + 0.5) * window.innerHeight - 12) + 'px';
+        bubbleEl.classList.remove('hidden');
+      } else {
+        bubbleEl.classList.add('hidden');
+      }
+    }
+  }
+
+  // FPS
+  fpsAcc += dt; fpsFrames++;
+  if (fpsAcc > 0.5) {
+    fpsEl.textContent = Math.round(fpsFrames / fpsAcc) + ' fps';
+    fpsAcc = 0; fpsFrames = 0;
+  }
+
+  renderer.render(scene, camera);
+}
+
+/* =========================================================================
+   27. ARRANQUE Y RESIZE
+   ========================================================================= */
+function onResize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+}
+window.addEventListener('resize', onResize);
+
+function signalStart() {
+  const intro = $('#intro');
+  if (intro && !intro.classList.contains('hidden')) {
+    intro.style.opacity = '0';
+    setTimeout(() => intro.classList.add('hidden'), 500);
+  }
+  if (!running) {
+    running = true;
+    clock.getDelta();
+    toast('Bienvenido/a al CFP Montecastelo · pulsa V para cambiar de cámara', 'ok');
+  }
+}
+
+$('#start-btn').addEventListener('click', () => {
+  signalStart();
+  setMode('third');
+});
+
+// arranque
+setMode('third');
+camera.position.set(0, 8, 34);
+camera.lookAt(0, 2, 0);
+animate();
+
+// errores visibles
+window.addEventListener('error', (e) => {
+  const d = document.createElement('div');
+  d.id = 'error';
+  d.textContent = 'Error: ' + (e.message || 'desconocido');
+  document.body.appendChild(d);
+});
+</script>
+</body>
+</html>

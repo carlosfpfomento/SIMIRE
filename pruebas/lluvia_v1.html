@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lluvia en la plaza · Día y noche</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud {
+    position: fixed; left: 16px; bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+    padding: 10px 14px; border-radius: 12px; color: #e8edf3; font-size: 13px;
+    background: rgba(12, 16, 22, 0.5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.08); max-width: calc(100vw - 32px);
+  }
+  #hud label { white-space: nowrap; }
+  #hud .grp { display: flex; align-items: center; gap: 8px; }
+  input[type=range] { width: 150px; accent-color: #9fb8d4; }
+  #fpsTxt { opacity: 0.6; font-variant-numeric: tabular-nums; min-width: 4.5em; }
+  #err { display: none; position: fixed; inset: 0; padding: 24px; color: #fff; background: #1a0d0d; white-space: pre-wrap; font: 13px monospace; overflow: auto; }
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Calle mojada con un árbol en la plaza y un coche aparcado, con lluvia, reflejos y cambio entre día y noche"></canvas>
+<div id="hud" role="group" aria-label="Controles">
+  <div class="grp">
+    <label for="rain">Lluvia</label>
+    <input id="rain" type="range" min="0" max="100" value="60">
+    <span id="rainVal">60%</span>
+  </div>
+  <div class="grp">
+    <label for="tod">Día</label>
+    <input id="tod" type="range" min="0" max="100" value="0" aria-describedby="todVal">
+    <label for="tod">Noche</label>
+    <span id="todVal" aria-live="polite">Día</span>
+  </div>
+  <span id="fpsTxt" aria-hidden="true"></span>
+</div>
+<div id="err"></div>
+
+<script id="fs" type="x-shader/x-fragment">
+precision highp float;
+
+uniform vec2 uRes;
+uniform float uTime;
+uniform vec2 uMouse;
+uniform float uRain;
+uniform float uNight;   // 0 = día, 1 = noche
+
+const vec3 LAMP_POS  = vec3(0.8, 4.9, 3.0);
+const vec3 LAMP_COL  = vec3(1.0, 0.72, 0.42);
+const vec3 TREE_POS  = vec3(4.6, 0.0, 6.0);
+const vec3 CAR_POS   = vec3(-2.2, 0.0, 5.0);
+const vec3 SUN_DIR   = vec3(-0.45, 0.50, -0.75); // normalizado en la práctica (ver normalize en uso)
+const vec3 SUN_COL_D = vec3(1.0, 0.93, 0.80);
+const vec3 MOON_COL  = vec3(0.10, 0.14, 0.26) * 0.35;
+
+/* ---------- Ruido ---------- */
+float hash2(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float hash3(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.zyx + 31.32);
+  return fract((p.x + p.y) * p.z);
+}
+float vnoise3(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash3(i), hash3(i + vec3(1.0, 0.0, 0.0)), f.x),
+                 mix(hash3(i + vec3(0.0, 1.0, 0.0)), hash3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+             mix(mix(hash3(i + vec3(0.0, 0.0, 1.0)), hash3(i + vec3(1.0, 0.0, 1.0)), f.x),
+                 mix(hash3(i + vec3(0.0, 1.0, 1.0)), hash3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
+}
+float vnoise2(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x),
+             mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm2(vec2 p) {
+  float s = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    s += a * vnoise2(p);
+    p = p * 2.02 + vec2(3.1, 1.7);
+    a *= 0.5;
+  }
+  return s;
+}
+
+/* ---------- SDFs ---------- */
+float sdSphere(vec3 p, float r) { return length(p) - r; }
+float sdRBox(vec3 p, vec3 b, float r) {
+  vec3 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+}
+float sdCyl(vec3 p, float h, float r) {
+  vec2 d = abs(vec2(length(p.xz), p.y)) - vec2(r, h);
+  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+}
+float sdCapsule(vec3 p, vec3 a, vec3 b, float r) {
+  vec3 pa = p - a;
+  vec3 ba = b - a;
+  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - ba * h) - r;
+}
+float smin(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+float wheelSD(vec3 w) { return sdCyl(vec3(w.y, w.x, w.z), 0.2, 0.32); }
+vec2 opU(vec2 a, vec2 b) { return (a.x < b.x) ? a : b; }
+
+/* ---------- Escena ----------
+   Materiales: 0 asfalto, 1 corteza, 2 hojas, 3 pintura, 4 cristal, 5 neumático,
+   6 fachada, 7 metal, 8 aceras, 9 luz blanca/cálida, 10 piloto trasero,
+   99 = cota inferior (volumen vacío, nunca se registra como impacto) */
+vec2 mapScene(vec3 p) {
+  vec2 res = vec2(p.y, 0.0);
+
+  // Acera elevada
+  res = opU(res, vec2(sdRBox(p - vec3(21.0, 0.075, 0.0), vec3(19.5, 0.075, 90.0), 0.004), 8.0));
+
+  // Edificios
+  res = opU(res, vec2(sdRBox(p - vec3(-14.0, 9.0, 0.0), vec3(3.0, 9.0, 120.0), 0.02), 6.0));
+  res = opU(res, vec2(sdRBox(p - vec3(12.0, 11.0, 42.0), vec3(40.0, 11.0, 1.5), 0.02), 6.0));
+
+  // Farola
+  float pole = sdCyl(p - vec3(2.3, 2.6, 3.0), 2.6, 0.07);
+  float arm = sdCapsule(p, vec3(2.3, 5.1, 3.0), vec3(0.9, 5.25, 3.0), 0.04);
+  res = opU(res, vec2(min(pole, arm), 7.0));
+  res = opU(res, vec2(sdRBox(p - vec3(0.8, 5.15, 3.0), vec3(0.22, 0.06, 0.12), 0.03), 9.0));
+
+  // Árbol: cota envolvente exacta (sin cortes, solo evita trabajo fuera)
+  vec3 q = p - TREE_POS;
+  float tb = length(q - vec3(0.0, 3.0, 0.0)) - 4.5;
+  if (tb > 0.0) {
+    res = opU(res, vec2(tb, 99.0));
+  } else {
+    float trunk = sdCapsule(q, vec3(0.0), vec3(0.05, 2.8, 0.0), 0.22);
+    trunk = min(trunk, sdCapsule(q, vec3(0.0, 2.2, 0.0), vec3(0.9, 3.4, 0.4), 0.10));
+    res = opU(res, vec2(trunk, 1.0));
+    float can = smin(
+      smin(sdSphere(q - vec3(0.0, 4.2, 0.0), 1.6), sdSphere(q - vec3(0.9, 3.7, 0.3), 1.1), 0.5),
+      smin(sdSphere(q - vec3(-0.9, 3.8, -0.4), 1.2), sdSphere(q - vec3(0.2, 5.3, -0.2), 1.1), 0.5),
+      0.5);
+    can += (vnoise3(q * 3.0) - 0.5) * 0.35 + (vnoise3(q * 8.0) - 0.5) * 0.1;
+    res = opU(res, vec2(can, 2.0));
+  }
+
+  // Coche
+  vec3 c = p - CAR_POS;
+  float cb = length(c - vec3(0.0, 0.8, 0.0)) - 3.0;
+  if (cb > 0.0) {
+    res = opU(res, vec2(cb, 99.0));
+  } else {
+    res = opU(res, vec2(sdRBox(c - vec3(0.0, 0.62, 0.0), vec3(0.9, 0.34, 2.1), 0.2), 3.0));
+    res = opU(res, vec2(sdRBox(c - vec3(0.0, 1.28, -0.1), vec3(0.76, 0.3, 1.05), 0.28), 4.0));
+    float wh = wheelSD(c - vec3(0.88, 0.32, 1.35));
+    wh = min(wh, wheelSD(c - vec3(-0.88, 0.32, 1.35)));
+    wh = min(wh, wheelSD(c - vec3(0.88, 0.32, -1.35)));
+    wh = min(wh, wheelSD(c - vec3(-0.88, 0.32, -1.35)));
+    res = opU(res, vec2(wh, 5.0));
+    res = opU(res, vec2(sdSphere(c - vec3(0.62, 0.7, -2.08), 0.12), 9.0));
+    res = opU(res, vec2(sdSphere(c - vec3(-0.62, 0.7, -2.08), 0.12), 9.0));
+    res = opU(res, vec2(sdSphere(c - vec3(0.62, 0.7, 2.08), 0.10), 10.0));
+    res = opU(res, vec2(sdSphere(c - vec3(-0.62, 0.7, 2.08), 0.10), 10.0));
+  }
+  return res;
+}
+
+vec3 calcNormal(vec3 p) {
+  const vec2 e = vec2(0.0015, -0.0015);
+  return normalize(
+    e.xyy * mapScene(p + e.xyy).x +
+    e.yyx * mapScene(p + e.yyx).x +
+    e.yxy * mapScene(p + e.yxy).x +
+    e.xxx * mapScene(p + e.xxx).x);
+}
+
+// Marcha de rayos: ignora la cota 99 como impacto
+vec2 trace(vec3 ro, vec3 rd, float tmax, int maxSteps) {
+  float t = 0.0;
+  float m = -1.0;
+  for (int i = 0; i < 160; i++) {
+    if (i >= maxSteps) break;
+    vec2 h = mapScene(ro + rd * t);
+    if (h.y < 98.0 && h.x < 0.0008 * max(t, 1.0)) { m = h.y; break; }
+    t += max(h.x * 0.85, 0.002);
+    if (t > tmax) break;
+  }
+  return vec2(t, m);
+}
+
+float softShadow(vec3 ro, vec3 rd, float maxT, float k) {
+  float res = 1.0;
+  float t = 0.03;
+  for (int i = 0; i < 28; i++) {
+    if (t > maxT) break;
+    float h = mapScene(ro + rd * t).x;
+    res = min(res, k * h / t);
+    t += clamp(h, 0.02, 0.5);
+    if (res < 0.002) break;
+  }
+  return clamp(res, 0.0, 1.0);
+}
+
+float calcAO(vec3 p, vec3 n) {
+  float occ = 0.0;
+  float sca = 1.0;
+  for (int i = 0; i < 4; i++) {
+    float h = 0.03 + 0.12 * float(i);
+    float d = mapScene(p + n * h).x;
+    occ += (h - d) * sca;
+    sca *= 0.9;
+  }
+  return clamp(1.0 - 2.0 * occ, 0.0, 1.0);
+}
+
+void matInfo(vec3 p, vec3 n, float m,
+             out vec3 alb, out float rough, out float f0, out float wet, out vec3 emis) {
+  alb = vec3(0.5);
+  rough = 0.6;
+  f0 = 0.04;
+  wet = 0.2;
+  emis = vec3(0.0);
+
+  if (m < 0.5) {                       // asfalto mojado con charcos
+    float pud = smoothstep(0.52, 0.60, fbm2(p.xz * 0.4 + vec2(7.3, 2.1)));
+    pud *= 1.0 - step(1.5, p.x);
+    alb = vec3(0.045, 0.046, 0.05) * (0.7 + 0.6 * fbm2(p.xz * 2.5));
+    float dash = step(abs(p.x + 4.75), 0.07) * step(0.5, fract(p.z / 6.0));
+    alb = mix(alb, vec3(0.45, 0.45, 0.43), dash * (1.0 - pud));
+    alb *= mix(1.0, 0.6, pud);
+    rough = mix(0.45, 0.04, pud);
+    wet = mix(0.5, 1.0, pud);
+  } else if (m < 1.5) {                // corteza
+    alb = vec3(0.10, 0.07, 0.045) * (0.6 + 0.8 * vnoise3(p * 7.0));
+    rough = 0.8;
+    wet = 0.15;
+  } else if (m < 2.5) {                // hojas
+    alb = mix(vec3(0.02, 0.08, 0.015), vec3(0.12, 0.30, 0.05), vnoise3(p * 4.0));
+    alb *= 0.8 + 0.4 * vnoise3(p * 14.0);
+    rough = 0.4;
+    wet = 0.5;
+    f0 = 0.03;
+  } else if (m < 3.5) {                // pintura (barniz)
+    alb = vec3(0.42, 0.02, 0.02);
+    rough = 0.15;
+    f0 = 0.05;
+    wet = 0.8;
+  } else if (m < 4.5) {                // cristales
+    alb = vec3(0.02, 0.025, 0.03);
+    rough = 0.05;
+    wet = 1.0;
+  } else if (m < 5.5) {                // neumáticos
+    alb = vec3(0.02);
+    rough = 0.6;
+    wet = 0.2;
+  } else if (m < 6.5) {                // fachadas con ventanas
+    vec2 uvw = (abs(n.x) > 0.5) ? p.zy : p.xy;
+    vec2 cell = vec2(uvw.x / 3.0, p.y / 3.4);
+    vec2 id = floor(cell);
+    vec2 f = fract(cell);
+    float inside = step(0.3, f.x) * step(f.x, 0.7) * step(0.25, f.y) * step(f.y, 0.8);
+    alb = vec3(0.22, 0.19, 0.17) * (0.7 + 0.5 * vnoise2(p.xz * 1.7 + p.y * 0.3));
+    rough = 0.9;
+    wet = 0.2;
+    if (inside > 0.5) {
+      alb = vec3(0.02, 0.025, 0.03);
+      rough = 0.1;
+      wet = 1.0;
+      if (hash2(id) > 0.72) {
+        emis = vec3(1.0, 0.72, 0.42) * (0.25 + 0.5 * hash2(id + 3.0)) * uNight;
+      }
+    }
+  } else if (m < 7.5) {                // metal de farola
+    alb = vec3(0.08);
+    rough = 0.35;
+    f0 = 0.5;
+    wet = 0.3;
+  } else if (m < 8.5) {                // baldosas
+    vec2 g = abs(fract(p.xz * 0.5) - 0.5);
+    float joint = smoothstep(0.485, 0.5, max(g.x, g.y));
+    alb = vec3(0.30, 0.29, 0.28) * (0.8 + 0.3 * vnoise2(p.xz * 6.0));
+    alb *= mix(1.0, 0.45, joint);
+    rough = 0.3;
+    wet = 0.35;
+  } else if (m < 9.5) {                // luces
+    alb = vec3(0.1);
+    emis = vec3(1.0, 0.92, 0.75) * mix(1.5, 6.0, uNight);
+  } else {                             // pilotos
+    alb = vec3(0.1);
+    emis = vec3(1.0, 0.05, 0.02) * mix(1.5, 3.0, uNight);
+  }
+}
+
+vec3 skyCol(vec3 r) {
+  float h = clamp(r.y, 0.0, 1.0);
+  vec3 dayC = mix(vec3(0.62, 0.72, 0.84), vec3(0.20, 0.40, 0.76), smoothstep(0.0, 0.7, h));
+  vec3 nightC = mix(vec3(0.03, 0.04, 0.07), vec3(0.004, 0.008, 0.02), smoothstep(0.0, 0.7, h));
+  vec3 c = mix(dayC, nightC, uNight);
+  float sd = max(dot(r, normalize(SUN_DIR)), 0.0);
+  c += SUN_COL_D * (pow(sd, 600.0) * 40.0 + pow(sd, 8.0) * 0.25) * (1.0 - uNight);
+  return c;
+}
+
+vec3 fogCol() {
+  return mix(vec3(0.55, 0.63, 0.72), vec3(0.03, 0.04, 0.07), uNight);
+}
+
+vec3 litSurface(vec3 p, vec3 n, vec3 rd, float m, bool envRefl) {
+  vec3 alb; vec3 emis; float rough; float f0; float wet;
+  matInfo(p, n, m, alb, rough, f0, wet, emis);
+  vec3 v = -rd;
+  vec3 sdir = normalize(SUN_DIR);
+
+  // Farola: solo de noche se nota mucho
+  vec3 L = LAMP_POS - p;
+  float dist = length(L);
+  L /= dist;
+  float att = 1.0 / (1.0 + dist * dist * 0.08);
+  float ndl = max(dot(n, L), 0.0);
+  float lsh = 1.0;
+  if (uNight > 0.01 && ndl > 0.0) lsh = softShadow(p + n * 0.02, L, dist, 10.0);
+  vec3 H = normalize(L + v);
+  float shin = exp2(mix(3.0, 10.5, 1.0 - rough));
+  float spec = pow(max(dot(n, H), 0.0), shin);
+  float ndv = max(dot(n, v), 0.0);
+  float fr = f0 + (1.0 - f0) * pow(1.0 - ndv, 5.0);
+  float lampK = mix(0.12, 1.0, uNight);
+  vec3 lamp = LAMP_COL * att * lampK * lsh * (alb * ndl * 3.0 + vec3(spec * fr * 1.5));
+
+  // Sol de día / luna de noche
+  float sdl = max(dot(n, sdir), 0.0);
+  float ssh = 1.0;
+  if (uNight < 0.99 && sdl > 0.0) ssh = softShadow(p + n * 0.02, sdir, 30.0, 8.0);
+  float sspec = pow(max(dot(n, normalize(sdir + v)), 0.0), shin);
+  vec3 sunC = mix(SUN_COL_D * 2.2, MOON_COL, uNight);
+  vec3 sun = sunC * ssh * (alb * sdl + vec3(sspec * fr * 1.5));
+
+  // Luz ambiental con oclusión
+  float ao = calcAO(p, n);
+  vec3 skyAmb = mix(vec3(0.22, 0.30, 0.40), vec3(0.012, 0.02, 0.04), uNight);
+  vec3 amb = skyAmb * (0.6 + 0.4 * (n.y * 0.5 + 0.5)) * alb * ao;
+
+  vec3 col = lamp + sun + amb + emis;
+  if (envRefl) col += skyCol(reflect(rd, n)) * fr * wet;
+  return col;
+}
+
+vec3 shadeHit(vec3 p, vec3 n, vec3 rd, float m) {
+  vec3 alb; vec3 emis; float rough; float f0; float wet;
+  matInfo(p, n, m, alb, rough, f0, wet, emis);
+
+  bool traceable = (m < 0.5) || (m > 7.5 && m < 8.5);
+  if (!traceable) return litSurface(p, n, rd, m, true);
+
+  vec3 base = litSurface(p, n, rd, m, false);
+  float fr = f0 + (1.0 - f0) * pow(1.0 - max(dot(n, -rd), 0.0), 5.0);
+
+  // Reflejo real: charcos y asfalto reflejan coche, árbol, farola y cielo
+  vec3 R = reflect(rd, n);
+  vec3 o = p + n * 0.02;
+  vec2 h = trace(o, R, 60.0, 48);
+  vec3 refl;
+  if (h.y < 0.0) {
+    refl = skyCol(R);
+  } else {
+    vec3 ph = o + R * h.x;
+    refl = litSurface(ph, calcNormal(ph), R, h.y, false);
+    refl = mix(refl, fogCol(), 1.0 - exp(-h.x * 0.04));
+  }
+  return base + refl * fr * wet * 0.9;
+}
+
+vec3 skyPixel(vec3 rd, float t) {
+  vec3 c = skyCol(rd);
+  if (rd.y > 0.0) {
+    vec2 cp = rd.xz / (rd.y + 0.12) * 1.2 + vec2(t * 0.015, 0.0);
+    float cl = smoothstep(0.45, 0.8, fbm2(cp));
+    vec3 cloudCol = mix(vec3(0.85, 0.88, 0.92), vec3(0.02, 0.03, 0.05), uNight);
+    c = mix(c, cloudCol, cl * 0.85 * smoothstep(0.0, 0.2, rd.y));
+  }
+  return c;
+}
+
+float rainLayer(vec2 uv, float t, float s, float seed) {
+  float x = uv.x * s;
+  float cx = floor(x);
+  float fx = fract(x) - 0.5;
+  float r = hash2(vec2(cx, seed));
+  if (r > uRain) return 0.0;
+  float spd = s * 0.15 * (0.8 + 0.4 * hash2(vec2(cx + 7.0, seed + 1.0)));
+  float fy = fract(uv.y * s * 0.25 + t * spd + r * 37.0);
+  float streak = smoothstep(0.0, 0.05, fy) * (1.0 - smoothstep(0.1, 0.6, fy));
+  float xl = fx - (fy - 0.3) * 0.08;             // ligera inclinación dentro de cada gota
+  float w = 1.0 - smoothstep(0.03, 0.12, abs(xl));
+  return w * streak * (0.4 + 0.6 * r);
+}
+
+void main() {
+  vec2 fc = gl_FragCoord.xy;
+  vec2 uv = (fc - 0.5 * uRes) / uRes.y;
+
+  vec3 ro = vec3(0.7 + uMouse.x * 0.35, 1.45 + uMouse.y * 0.1, -6.5);
+  vec3 ta = vec3(-0.7, 1.2, 6.0);
+  vec3 ww = normalize(ta - ro);
+  vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+  vec3 vv = cross(uu, ww);
+  vec3 rd = normalize(uv.x * uu + uv.y * vv + 1.45 * ww);
+
+  vec2 h = trace(ro, rd, 90.0, 120);
+  vec3 col;
+  if (h.y < 0.0) {
+    col = skyPixel(rd, uTime);
+  } else {
+    vec3 p = ro + rd * h.x;
+    vec3 n = calcNormal(p);
+    col = shadeHit(p, n, rd, h.y);
+    col = mix(col, fogCol(), 1.0 - exp(-h.x * 0.035));
+  }
+
+  // Halo de la farola (más visible de noche)
+  vec3 toL = LAMP_POS - ro;
+  float along = dot(toL, rd);
+  float dd = length(toL - rd * along);
+  col += LAMP_COL * (0.35 * exp(-dd * 7.0) + 0.06 * exp(-dd * 1.8)) * mix(0.15, 1.0, uNight) * step(0.0, along);
+
+  // Lluvia
+  float rs = rainLayer(uv, uTime, 42.0, 1.0) * 0.5
+           + rainLayer(uv, uTime, 70.0, 2.0) * 0.4
+           + rainLayer(uv, uTime, 110.0, 3.0) * 0.25;
+  vec3 rainCol = mix(vec3(0.75, 0.80, 0.88), vec3(0.45, 0.50, 0.62), uNight);
+  col += rainCol * rs * 0.45;
+
+  // Tono y gamma
+  col *= mix(1.0, 1.1, uNight);
+  col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+  col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+
+  // Viñeta y grano
+  vec2 q = fc / uRes;
+  col *= 0.55 + 0.45 * pow(16.0 * q.x * q.y * (1.0 - q.x) * (1.0 - q.y), 0.22);
+  col += (hash2(fc + fract(uTime) * 100.0) - 0.5) * 0.025;
+
+  gl_FragColor = vec4(col, 1.0);
+}
+</script>
+
+<script>
+(function () {
+  const canvas = document.getElementById('c');
+  const errBox = document.getElementById('err');
+  const rainInput = document.getElementById('rain');
+  const rainVal = document.getElementById('rainVal');
+  const todInput = document.getElementById('tod');
+  const todVal = document.getElementById('todVal');
+  const fpsTxt = document.getElementById('fpsTxt');
+
+  const gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+  if (!gl) {
+    errBox.style.display = 'block';
+    errBox.textContent = 'Tu navegador no soporta WebGL.';
+    return;
+  }
+
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+
+  let prog;
+  try {
+    prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }'));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, document.getElementById('fs').textContent));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  } catch (e) {
+    errBox.style.display = 'block';
+    errBox.textContent = 'Error de shader:\n' + e.message;
+    return;
+  }
+
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+  const aLoc = gl.getAttribLocation(prog, 'a');
+  gl.enableVertexAttribArray(aLoc);
+  gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
+
+  const U = {
+    res: gl.getUniformLocation(prog, 'uRes'),
+    time: gl.getUniformLocation(prog, 'uTime'),
+    mouse: gl.getUniformLocation(prog, 'uMouse'),
+    rain: gl.getUniformLocation(prog, 'uRain'),
+    night: gl.getUniformLocation(prog, 'uNight')
+  };
+
+  // Calidad adaptativa: baja la resolución interna si el equipo no llega a tiempo
+  const MAX_PIX = 1.6e6;
+  let quality = 1.0;
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let w = Math.round(window.innerWidth * dpr);
+    let h = Math.round(window.innerHeight * dpr);
+    const k = Math.min(1, Math.sqrt((MAX_PIX * quality * quality) / (w * h)));
+    w = Math.max(1, Math.round(w * k));
+    h = Math.max(1, Math.round(h * k));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+    }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let tmx = 0, tmy = 0, mx = 0, my = 0;
+  window.addEventListener('pointermove', (e) => {
+    tmx = (e.clientX / window.innerWidth) * 2 - 1;
+    tmy = -((e.clientY / window.innerHeight) * 2 - 1);
+  });
+
+  function updateLabels() {
+    rainVal.textContent = rainInput.value + '%';
+    todVal.textContent = Number(todInput.value) < 50 ? 'Día' : 'Noche';
+  }
+  rainInput.addEventListener('input', updateLabels);
+  todInput.addEventListener('input', updateLabels);
+  updateLabels();
+
+  let night = 0;
+  let last = performance.now();
+  let avgDt = 16.7;
+  let lastAdjust = last;
+  const start = last;
+
+  function frame(now) {
+    const dt = now - last;
+    last = now;
+    avgDt = avgDt * 0.92 + dt * 0.08;
+
+    // Ajuste de calidad cada segundo
+    if (now - lastAdjust > 1000) {
+      lastAdjust = now;
+      if (avgDt > 26 && quality > 0.5) { quality *= 0.85; resize(); }
+      else if (avgDt < 15 && quality < 1) { quality = Math.min(1, quality * 1.1); resize(); }
+      fpsTxt.textContent = Math.round(1000 / avgDt) + ' fps';
+    }
+
+    // Transición suave día/noche
+    const target = Number(todInput.value) / 100;
+    night += (target - night) * 0.04;
+    mx += (tmx - mx) * 0.05;
+    my += (tmy - my) * 0.05;
+
+    gl.uniform2f(U.res, canvas.width, canvas.height);
+    gl.uniform1f(U.time, (now - start) / 1000);
+    gl.uniform2f(U.mouse, mx, my);
+    gl.uniform1f(U.rain, Number(rainInput.value) / 100);
+    gl.uniform1f(U.night, night);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

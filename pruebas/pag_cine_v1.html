@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cine Palmira · Lavapiés, Madrid</title>
+<meta name="description" content="Cine Palmira. Sala única, 48 butacas y un proyector de 35 mm. Cartelera, entradas y bar en el corazón de Lavapiés.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3ede2;
+    --paper-2:#e9e1d1;
+    --ink:#191512;
+    --ink-soft:#514740;
+    --line:rgba(25,21,18,.16);
+    --line-strong:rgba(25,21,18,.34);
+    --accent:#b3341f;
+    --mustard:#c8981f;
+    --ok:#2f6b46;
+    --serif:"Source Serif 4", Georgia, serif;
+    --sans:"Inter", system-ui, -apple-system, sans-serif;
+    --display:"Bebas Neue", Impact, sans-serif;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--serif);
+    font-size:17px;
+    line-height:1.62;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:1;
+    pointer-events:none;
+    opacity:.055;
+    mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  img,svg{max-width:100%}
+  a{color:inherit}
+  button{font:inherit;color:inherit}
+  h1,h2,h3,h4,p,ul{margin:0}
+  ul{padding:0;list-style:none}
+  ::selection{background:var(--accent);color:var(--paper)}
+
+  .wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 26px;position:relative;z-index:2}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    background:var(--ink);
+    color:rgba(243,237,226,.82);
+    font-family:var(--sans);
+    font-size:12px;
+    letter-spacing:.045em;
+    position:relative;
+    z-index:3;
+  }
+  .topbar .wrap{display:flex;align-items:center;gap:18px;height:38px;justify-content:space-between;overflow:hidden}
+  .topbar__group{display:flex;align-items:center;gap:14px;white-space:nowrap}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;flex:none;box-shadow:0 0 0 3px rgba(47,107,70,.22)}
+  .dot--closed{background:var(--accent);box-shadow:0 0 0 3px rgba(179,52,31,.2)}
+  .topbar a{text-decoration:none;border-bottom:1px solid rgba(243,237,226,.3);padding-bottom:1px}
+  .topbar a:hover{border-color:var(--mustard);color:#fff}
+
+  /* ---------- header ---------- */
+  header.site{
+    position:sticky;top:0;z-index:40;
+    background:rgba(243,237,226,.94);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line-strong);
+  }
+  .site .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;height:82px}
+  .brand{display:flex;align-items:baseline;gap:14px;text-decoration:none}
+  .brand__word{font-family:var(--display);font-size:34px;letter-spacing:.09em;line-height:1}
+  .brand__sub{
+    font-family:var(--sans);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--ink-soft);border-left:1px solid var(--line-strong);padding-left:14px;line-height:1.5;
+  }
+  nav.main{display:flex;align-items:center;gap:28px}
+  nav.main a{
+    font-family:var(--sans);font-size:13px;letter-spacing:.05em;text-decoration:none;
+    padding:6px 0;position:relative;
+  }
+  nav.main a::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent);
+    transform:scaleX(0);transform-origin:left;transition:transform .22s ease;
+  }
+  nav.main a:hover::after,nav.main a:focus-visible::after{transform:scaleX(1)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    font-family:var(--sans);font-size:13px;font-weight:500;letter-spacing:.05em;
+    padding:12px 20px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);
+    text-decoration:none;cursor:pointer;transition:background .18s ease,color .18s ease,transform .18s ease;
+  }
+  .btn:hover{background:var(--accent);border-color:var(--accent)}
+  .btn:active{transform:translateY(1px)}
+  .btn--ghost{background:transparent;color:var(--ink)}
+  .btn--ghost:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .burger{display:none;background:none;border:1px solid var(--line-strong);padding:9px 11px;cursor:pointer}
+  .burger span{display:block;width:18px;height:2px;background:var(--ink);margin:3px 0}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:64px 0 54px;border-bottom:1px solid var(--line)}
+  .hero__grid{display:grid;grid-template-columns:1.35fr .9fr;gap:56px;align-items:start}
+  .kicker{
+    font-family:var(--sans);font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;
+    color:var(--accent);display:flex;align-items:center;gap:11px;margin-bottom:22px;
+  }
+  .kicker::before{content:"";width:26px;height:1px;background:var(--accent);display:block}
+  h1{
+    font-family:var(--display);font-size:clamp(46px,6.6vw,86px);line-height:.93;letter-spacing:.012em;
+    font-weight:400;text-wrap:balance;
+  }
+  h1 em{font-family:var(--serif);font-style:italic;font-size:.42em;letter-spacing:0;display:block;margin-top:14px;color:var(--ink-soft);line-height:1.35}
+  .hero p.lead{margin-top:26px;max-width:46ch;font-size:18.5px;color:var(--ink-soft)}
+  .hero__facts{display:flex;gap:34px;margin-top:34px;flex-wrap:wrap}
+  .fact{border-top:2px solid var(--ink);padding-top:9px;min-width:92px}
+  .fact b{font-family:var(--display);font-size:30px;letter-spacing:.03em;display:block;line-height:1}
+  .fact span{font-family:var(--sans);font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft)}
+
+  /* marquee board */
+  .board{
+    background:var(--ink);color:#efe6d5;padding:24px 24px 18px;position:relative;
+    box-shadow:9px 9px 0 rgba(25,21,18,.13);
+  }
+  .board::after{
+    content:"";position:absolute;inset:7px;border:1px solid rgba(239,230,213,.16);pointer-events:none;
+  }
+  .board__head{
+    display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    padding-bottom:13px;border-bottom:1px solid rgba(239,230,213,.24);margin-bottom:6px;position:relative;z-index:1;
+  }
+  .board__head h2{font-family:var(--sans);font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--mustard);font-weight:600}
+  .board__head time{font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(239,230,213,.6)}
+  .board ul{position:relative;z-index:1}
+  .board li{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px dotted rgba(239,230,213,.2)}
+  .board li:last-child{border-bottom:0}
+  .board .b-time{
+    font-family:var(--display);font-size:23px;letter-spacing:.05em;color:var(--mustard);width:64px;flex:none;
+  }
+  .board .b-title{font-family:var(--serif);font-size:15.5px;line-height:1.25;flex:1}
+  .board .b-title small{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:rgba(239,230,213,.55);margin-top:3px}
+  .board .b-ver{
+    font-family:var(--sans);font-size:9.5px;letter-spacing:.11em;border:1px solid rgba(239,230,213,.38);
+    padding:2px 6px;flex:none;color:rgba(239,230,213,.85);
+  }
+  .board .b-empty{padding:26px 0;font-style:italic;color:rgba(239,230,213,.6);font-size:15px}
+  .board__foot{
+    position:relative;z-index:1;font-family:var(--sans);font-size:10.5px;letter-spacing:.09em;
+    color:rgba(239,230,213,.5);padding-top:14px;text-transform:uppercase;
+  }
+
+  /* ---------- sections ---------- */
+  section{padding:72px 0;border-bottom:1px solid var(--line)}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;margin-bottom:44px;flex-wrap:wrap}
+  h2.sec{
+    font-family:var(--display);font-size:clamp(30px,3.6vw,46px);letter-spacing:.02em;line-height:1;
+    font-weight:400;
+  }
+  .sec-head p{max-width:42ch;color:var(--ink-soft);font-size:16px}
+
+  /* films */
+  .film{
+    display:grid;grid-template-columns:154px 1fr;gap:32px;
+    padding:34px 0;border-top:1px solid var(--line);
+  }
+  .film:first-of-type{border-top:2px solid var(--ink)}
+  .poster{
+    position:relative;aspect-ratio:2/3;background:var(--p-bg);color:var(--p-fg);
+    display:flex;flex-direction:column;justify-content:space-between;padding:13px;
+    overflow:hidden;border:1px solid rgba(0,0,0,.28);isolation:isolate;
+  }
+  .poster .shape{position:absolute;background:var(--p-accent);z-index:-1}
+  .poster--circle .shape{width:78%;aspect-ratio:1;border-radius:50%;right:-22%;top:24%}
+  .poster--arch .shape{width:74%;height:58%;border-radius:999px 999px 0 0;left:-16%;bottom:-2%}
+  .poster--band .shape{width:150%;height:20%;transform:rotate(-19deg);left:-25%;top:36%}
+  .poster--triangle .shape{width:110%;height:52%;clip-path:polygon(50% 0,100% 100%,0 100%);bottom:-4%;left:-5%}
+  .poster--rings .shape{width:70%;aspect-ratio:1;border-radius:50%;left:15%;top:30%;box-shadow:0 0 0 12px var(--p-accent),0 0 0 26px rgba(255,255,255,.14)}
+  .poster__label{font-family:var(--sans);font-size:8px;letter-spacing:.16em;text-transform:uppercase;opacity:.72;line-height:1.4}
+  .poster__title{font-family:var(--serif);font-weight:600;font-size:19px;line-height:1.05;letter-spacing:-.01em}
+  .poster__meta{font-family:var(--sans);font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+  .film__body h3{font-family:var(--display);font-size:34px;letter-spacing:.02em;line-height:1;font-weight:400}
+  .film__orig{font-family:var(--sans);font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-soft);margin-top:7px}
+  .credits{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:13px;font-family:var(--sans);font-size:12.5px;color:var(--ink-soft)}
+  .credits span{position:relative}
+  .pill{
+    font-family:var(--sans);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    border:1px solid var(--line-strong);padding:2px 7px;color:var(--ink-soft);
+  }
+  .pill--age{border-color:var(--accent);color:var(--accent)}
+  .film__syn{margin-top:16px;max-width:62ch;font-size:16.5px}
+  .film__syn .more{display:none}
+  .film__syn.open .more{display:inline}
+  .readmore{
+    background:none;border:0;padding:0;margin-left:4px;cursor:pointer;
+    font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--accent);
+    text-decoration:underline;text-underline-offset:3px;
+  }
+  .sessions{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;align-items:center}
+  .sessions__label{font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin-right:4px}
+  .chip{
+    font-family:var(--sans);font-size:12.5px;letter-spacing:.03em;padding:7px 14px;
+    border:1px solid var(--line-strong);background:transparent;cursor:pointer;
+    transition:background .16s ease,color .16s ease,border-color .16s ease;position:relative;
+  }
+  .chip b{font-weight:600}
+  .chip:hover:not(:disabled){background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .chip--today{border-color:var(--accent);color:var(--accent)}
+  .chip--today:hover{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+  .chip:disabled{opacity:.5;cursor:not-allowed;text-decoration:line-through}
+  .chip__low{
+    position:absolute;top:-7px;right:-6px;background:var(--mustard);color:var(--ink);
+    font-family:var(--sans);font-size:7.5px;letter-spacing:.1em;padding:2px 4px;text-transform:uppercase;
+  }
+
+  /* notes / programador */
+  .note{
+    display:grid;grid-template-columns:88px 1fr;gap:26px;
+    border-left:3px solid var(--accent);padding:6px 0 6px 26px;margin-top:48px;
+  }
+  .note__sig{font-family:var(--sans);font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft);line-height:1.7}
+  .note p{font-size:18px;font-style:italic;max-width:64ch;color:var(--ink-soft)}
+  .note p b{font-style:normal;font-weight:600;color:var(--ink)}
+
+  /* bar / info split */
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:64px}
+  .menu{padding:0;margin-top:8px}
+  .menu li{display:flex;align-items:baseline;gap:10px;padding:11px 0;border-bottom:1px dotted var(--line-strong)}
+  .menu .m-name{font-size:16.5px}
+  .menu .m-name small{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.05em;color:var(--ink-soft)}
+  .menu .leader{flex:1;border-bottom:1px dotted rgba(25,21,18,.3);transform:translateY(-4px)}
+  .menu .m-price{font-family:var(--sans);font-size:14px;font-variant-numeric:tabular-nums;font-weight:500}
+  .bar-note{margin-top:22px;font-size:15px;color:var(--ink-soft);font-style:italic}
+
+  .hours{margin-top:8px;width:100%;border-collapse:collapse;font-family:var(--sans);font-size:13.5px}
+  .hours th,.hours td{text-align:left;padding:10px 4px;border-bottom:1px solid var(--line)}
+  .hours th{font-weight:600;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft);border-bottom:1px solid var(--line-strong)}
+  .hours td:last-child,.hours th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .hours tr.is-today td{color:var(--accent);font-weight:600}
+
+  /* carnet */
+  .carnet{
+    background:var(--paper-2);border:1px solid var(--line-strong);padding:38px 40px;
+    display:grid;grid-template-columns:1fr 280px;gap:44px;align-items:center;
+  }
+  .carnet h2{font-family:var(--display);font-size:clamp(28px,3vw,40px);letter-spacing:.02em;line-height:1;margin-bottom:14px;font-weight:400}
+  .carnet p{color:var(--ink-soft);max-width:52ch}
+  .card{
+    background:var(--ink);color:#efe6d5;padding:20px;aspect-ratio:1.6;display:flex;flex-direction:column;
+    justify-content:space-between;box-shadow:7px 7px 0 rgba(25,21,18,.14);position:relative;overflow:hidden;
+  }
+  .card::before{
+    content:"";position:absolute;width:190px;height:190px;border:1px solid rgba(239,230,213,.2);
+    border-radius:50%;right:-70px;bottom:-80px;
+  }
+  .card__top{display:flex;justify-content:space-between;font-family:var(--sans);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:rgba(239,230,213,.6)}
+  .card__num{font-family:var(--display);font-size:26px;letter-spacing:.14em;color:var(--mustard)}
+  .card__bot{font-family:var(--sans);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(239,230,213,.7)}
+
+  /* faq */
+  details.faq{border-bottom:1px solid var(--line)}
+  details.faq:first-of-type{border-top:2px solid var(--ink)}
+  details.faq summary{
+    cursor:pointer;list-style:none;padding:20px 44px 20px 0;position:relative;
+    font-size:18px;font-weight:600;
+  }
+  details.faq summary::-webkit-details-marker{display:none}
+  details.faq summary::after{
+    content:"+";position:absolute;right:6px;top:50%;transform:translateY(-50%);
+    font-family:var(--sans);font-size:22px;font-weight:400;color:var(--accent);line-height:1;
+    transition:transform .2s ease;
+  }
+  details.faq[open] summary::after{content:"–"}
+  details.faq p{padding:0 60px 22px 0;color:var(--ink-soft);font-size:16px;max-width:70ch}
+
+  /* contacto / footer */
+  .contacto{display:grid;grid-template-columns:1.1fr .9fr;gap:60px}
+  .addr{font-style:normal;font-size:19px;line-height:1.75;margin-top:18px}
+  .addr small{display:block;font-family:var(--sans);font-size:12px;letter-spacing:.05em;color:var(--ink-soft);margin-top:12px;line-height:1.9}
+  .map{
+    margin-top:26px;aspect-ratio:16/9;border:1px solid var(--line-strong);position:relative;overflow:hidden;
+    background:
+      linear-gradient(90deg,transparent 49.4%,rgba(25,21,18,.09) 49.4% 50.6%,transparent 50.6%),
+      linear-gradient(0deg,transparent 49.4%,rgba(25,21,18,.09) 49.4% 50.6%,transparent 50.6%),
+      repeating-linear-gradient(58deg,transparent 0 46px,rgba(25,21,18,.06) 46px 48px),
+      var(--paper-2);
+    background-size:38px 38px,38px 38px,auto,auto;
+  }
+  .map__pin{
+    position:absolute;left:46%;top:48%;transform:translate(-50%,-100%);
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+  }
+  .map__pin i{width:13px;height:13px;background:var(--accent);border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:block;border:2px solid var(--paper)}
+  .map__tag{
+    font-family:var(--sans);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+    background:var(--ink);color:var(--paper);padding:4px 8px;white-space:nowrap;
+  }
+  .map__credit{
+    position:absolute;right:8px;bottom:6px;font-family:var(--sans);font-size:9px;
+    letter-spacing:.08em;color:var(--ink-soft);background:rgba(243,237,226,.85);padding:2px 5px;
+  }
+  form.news{display:flex;gap:0;margin-top:20px;max-width:420px}
+  form.news input{
+    flex:1;font-family:var(--sans);font-size:14px;padding:12px 14px;border:1px solid var(--line-strong);
+    background:#fff;color:var(--ink);border-right:0;min-width:0;
+  }
+  form.news input:focus{outline:none;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  .news-note{font-family:var(--sans);font-size:11.5px;color:var(--ink-soft);margin-top:10px;line-height:1.6}
+  .news-ok{font-family:var(--sans);font-size:13px;color:var(--ok);margin-top:10px;display:none}
+
+  footer{background:var(--ink);color:rgba(243,237,226,.75);padding:52px 0 34px;font-family:var(--sans);font-size:12.5px;position:relative;z-index:2}
+  footer .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:36px;padding-bottom:36px;border-bottom:1px solid rgba(243,237,226,.16)}
+  footer h4{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mustard);margin-bottom:14px}
+  footer li{padding:5px 0}
+  footer a{text-decoration:none;border-bottom:1px solid transparent}
+  footer a:hover{border-color:rgba(243,237,226,.5);color:#fff}
+  footer .brand__word{color:var(--paper);font-size:30px}
+  footer .legal{display:flex;justify-content:space-between;gap:20px;padding-top:22px;flex-wrap:wrap;font-size:11px;color:rgba(243,237,226,.5)}
+
+  /* ---------- ticket dialog ---------- */
+  dialog{
+    border:0;padding:0;background:var(--paper);color:var(--ink);width:min(940px,94vw);
+    max-height:92vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.4);
+  }
+  dialog::backdrop{background:rgba(19,16,14,.72);backdrop-filter:blur(3px)}
+  .tk__head{
+    display:flex;justify-content:space-between;align-items:flex-start;gap:20px;
+    padding:22px 26px;border-bottom:1px solid var(--line-strong);position:sticky;top:0;background:var(--paper);z-index:2;
+  }
+  .tk__eyebrow{font-family:var(--sans);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+  .tk__head h3{font-family:var(--display);font-size:30px;letter-spacing:.02em;line-height:1;font-weight:400}
+  .tk__head .when{font-family:var(--sans);font-size:12.5px;color:var(--ink-soft);margin-top:8px;letter-spacing:.03em}
+  .close{
+    background:none;border:1px solid var(--line-strong);width:34px;height:34px;cursor:pointer;flex:none;
+    display:grid;place-items:center;font-family:var(--sans);font-size:17px;line-height:1;transition:.16s ease;
+  }
+  .close:hover{background:var(--ink);color:var(--paper)}
+  .tk__body{display:grid;grid-template-columns:1fr 340px}
+  .tk__left{padding:24px 26px 30px;border-right:1px solid var(--line)}
+  .screen{
+    height:26px;margin:4px auto 30px;width:76%;
+    border-top:6px solid var(--line-strong);border-radius:50% / 22px 22px 0 0;
+    position:relative;
+  }
+  .screen span{
+    position:absolute;left:50%;top:-26px;transform:translateX(-50%);
+    font-family:var(--sans);font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-soft);
+  }
+  .row{display:flex;align-items:center;gap:7px;margin-bottom:7px;justify-content:center}
+  .row__tag{
+    width:18px;flex:none;font-family:var(--sans);font-size:10px;letter-spacing:.06em;color:var(--ink-soft);text-align:center;
+  }
+  .seat{
+    width:29px;height:26px;border:1px solid var(--line-strong);background:transparent;cursor:pointer;
+    border-radius:5px 5px 2px 2px;position:relative;padding:0;transition:background .13s ease,border-color .13s ease,transform .13s ease;
+  }
+  .seat::after{content:"";position:absolute;left:4px;right:4px;bottom:-4px;height:3px;background:var(--line-strong);border-radius:0 0 2px 2px}
+  .seat:hover:not(:disabled){background:rgba(179,52,31,.14);border-color:var(--accent)}
+  .seat[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);transform:translateY(-1px)}
+  .seat[aria-pressed="true"]::after{background:var(--accent)}
+  .seat:disabled{background:rgba(25,21,18,.13);border-color:transparent;cursor:not-allowed}
+  .seat:disabled::after{background:rgba(25,21,18,.16)}
+  .aisle{width:20px;flex:none}
+  .legend{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;margin-top:26px;font-family:var(--sans);font-size:11px;color:var(--ink-soft)}
+  .legend span{display:flex;align-items:center;gap:7px}
+  .sw{width:14px;height:12px;border:1px solid var(--line-strong);border-radius:3px 3px 1px 1px;display:inline-block}
+  .sw--sel{background:var(--accent);border-color:var(--accent)}
+  .sw--occ{background:rgba(25,21,18,.13);border-color:transparent}
+  .tk__right{padding:24px 26px 28px;background:var(--paper-2)}
+  .tk__right h4{font-family:var(--sans);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:12px}
+  .tariffs{border:0;padding:0;margin:0 0 20px}
+  .tariffs label{
+    display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dotted var(--line-strong);
+    cursor:pointer;font-size:15.5px;
+  }
+  .tariffs input{accent-color:var(--accent);width:15px;height:15px;flex:none}
+  .tariffs .t-price{margin-left:auto;font-family:var(--sans);font-size:13.5px;font-variant-numeric:tabular-nums;font-weight:500}
+  .tariffs .t-name small{display:block;font-family:var(--sans);font-size:10.5px;color:var(--ink-soft);letter-spacing:.02em}
+  .sumline{display:flex;justify-content:space-between;font-family:var(--sans);font-size:12.5px;padding:7px 0;color:var(--ink-soft)}
+  .sumline.total{
+    border-top:1px solid var(--line-strong);margin-top:8px;padding-top:12px;color:var(--ink);
+    font-size:15px;font-weight:600;
+  }
+  .sumline.total b{font-family:var(--display);font-size:24px;letter-spacing:.03em;font-weight:400}
+  .seatsout{
+    font-family:var(--sans);font-size:12px;color:var(--ink);background:rgba(255,255,255,.55);
+    border:1px dashed var(--line-strong);padding:9px 11px;margin-bottom:14px;min-height:38px;line-height:1.5;
+  }
+  .field{margin-bottom:14px}
+  .field label{display:block;font-family:var(--sans);font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px}
+  .field input{
+    width:100%;font-family:var(--sans);font-size:14px;padding:11px 12px;border:1px solid var(--line-strong);
+    background:#fff;color:var(--ink);
+  }
+  .field input:focus{outline:none;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  .field input[aria-invalid="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  .err{
+    font-family:var(--sans);font-size:11.5px;color:var(--accent);margin-top:6px;display:none;
+  }
+  .err.show{display:block}
+  .btn--full{width:100%;padding:14px}
+  .tiny{font-family:var(--sans);font-size:10.5px;line-height:1.6;color:var(--ink-soft);margin-top:12px}
+  .shake{animation:shake .32s ease}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-5px)}
+    75%{transform:translateX(5px)}
+  }
+  /* confirmation */
+  .done{padding:44px 40px 48px;text-align:center;max-width:620px;margin:0 auto}
+  .done__check{
+    width:52px;height:52px;border:1px solid var(--ok);border-radius:50%;display:grid;place-items:center;
+    margin:0 auto 20px;color:var(--ok);font-size:24px;
+  }
+  .done h3{font-family:var(--display);font-size:36px;letter-spacing:.02em;line-height:1;margin-bottom:12px;font-weight:400}
+  .done p{color:var(--ink-soft);font-size:16px}
+  .code{
+    font-family:var(--sans);font-size:26px;letter-spacing:.18em;font-weight:600;
+    background:var(--ink);color:var(--mustard);padding:14px 20px;margin:24px auto;display:inline-block;
+  }
+  .ticket-stub{
+    text-align:left;border:1px dashed var(--line-strong);padding:18px 20px;margin:22px 0 26px;
+    font-family:var(--sans);font-size:13px;background:rgba(255,255,255,.5);
+  }
+  .ticket-stub div{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-bottom:1px dotted var(--line)}
+  .ticket-stub div:last-child{border-bottom:0;font-weight:600}
+
+  /* cookie */
+  .cookie{
+    position:fixed;left:20px;bottom:20px;z-index:60;max-width:360px;background:var(--ink);color:rgba(243,237,226,.85);
+    padding:18px 20px;font-family:var(--sans);font-size:12px;line-height:1.65;box-shadow:0 12px 34px rgba(0,0,0,.28);
+    border:1px solid rgba(243,237,226,.16);
+  }
+  .cookie p{margin-bottom:12px}
+  .cookie a{color:var(--mustard)}
+  .cookie .row{display:flex;gap:8px;justify-content:flex-start;margin:0}
+  .cookie button{
+    font-family:var(--sans);font-size:11.5px;letter-spacing:.06em;padding:8px 14px;cursor:pointer;
+    border:1px solid rgba(243,237,226,.4);background:transparent;color:var(--paper);
+  }
+  .cookie button.solid{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+  .cookie button:hover{background:var(--mustard);border-color:var(--mustard);color:var(--ink)}
+  .cookie[hidden]{display:none}
+
+  /* toast */
+  .toast{
+    position:fixed;right:20px;bottom:20px;z-index:70;background:var(--accent);color:var(--paper);
+    font-family:var(--sans);font-size:13px;padding:12px 16px;box-shadow:0 10px 26px rgba(0,0,0,.25);
+    opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s;
+  }
+  .toast.show{opacity:1;transform:translateY(0)}
+
+  /* responsive */
+  @media (max-width:1024px){
+    .hero__grid{grid-template-columns:1fr;gap:40px}
+    .split{grid-template-columns:1fr;gap:46px}
+    .carnet{grid-template-columns:1fr;gap:28px;padding:30px}
+    .carnet .card{max-width:300px}
+    .contacto{grid-template-columns:1fr;gap:40px}
+    .tk__body{grid-template-columns:1fr}
+    .tk__left{border-right:0;border-bottom:1px solid var(--line)}
+    footer .cols{grid-template-columns:1fr 1fr}
+    nav.main{gap:20px}
+  }
+  @media (max-width:820px){
+    nav.main, .site .btn--desk{display:none}
+    .burger{display:block}
+    nav.main.open{
+      display:flex;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:flex-start;
+      background:var(--paper);border-bottom:1px solid var(--line-strong);padding:14px 26px 22px;gap:4px;
+      box-shadow:0 14px 30px rgba(0,0,0,.1);
+    }
+    nav.main.open a{padding:11px 0;font-size:15px;width:100%;border-bottom:1px solid var(--line)}
+    nav.main.open a::after{display:none}
+    .film{grid-template-columns:112px 1fr;gap:20px}
+    .poster__title{font-size:15px}
+    .film__body h3{font-size:27px}
+    .note{grid-template-columns:1fr;gap:10px}
+    section{padding:56px 0}
+    .hero{padding:44px 0 44px}
+    .cookie{left:12px;right:12px;max-width:none}
+    .done{padding:32px 22px 36px}
+  }
+  @media (max-width:520px){
+    .wrap{padding:0 18px}
+    .topbar .wrap{gap:10px;height:auto;padding:8px 18px;flex-wrap:wrap;justify-content:center}
+    .topbar__group{font-size:10.5px}
+    .film{grid-template-columns:88px 1fr;gap:16px}
+    .seat{width:23px;height:22px}
+    .aisle{width:12px}
+    .row{gap:5px}
+    .brand__sub{display:none}
+    footer .cols{grid-template-columns:1fr}
+    .tk__head{padding:18px}
+    .tk__left,.tk__right{padding:20px 18px 26px}
+    dialog{width:100%;max-height:100vh;height:100%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001ms !important;transition-duration:.001ms !important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="topbar__group">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Taquilla abierta</span>
+    </div>
+    <div class="topbar__group">
+      <span>Entradas sin gastos de gestión</span>
+      <span aria-hidden="true">·</span>
+      <a href="tel:+34915550842">91 555 08 42</a>
+    </div>
+  </div>
+</div>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <span class="brand__word">Cine Palmira</span>
+      <span class="brand__sub">Lavapiés · Madrid<br>Desde 1948</span>
+    </a>
+    <nav class="main" id="nav">
+      <a href="#cartelera">Cartelera</a>
+      <a href="#sala">La sala</a>
+      <a href="#bar">El bar</a>
+      <a href="#carnet">Carnet</a>
+      <a href="#faq">Preguntas</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+    <a href="#cartelera" class="btn btn--desk">Comprar entradas</a>
+    <button class="burger" id="burger" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="hero">
+    <div class="wrap hero__grid">
+      <div>
+        <p class="kicker">Programación del <span id="fechaHoy">—</span></p>
+        <h1>
+          Una sala.<br>Cuarenta y ocho<br>butacas.
+          <em>Solemos decir que es el único sitio del barrio donde nadie te pide que bajes el volumen.</em>
+        </h1>
+        <p class="lead">Somos un cine de barrio que se negó a cerrar. Proyectamos en digital de martes a sábado y en 35&nbsp;mm el último domingo de cada mes, con las copias que nos dejan los amigos de la Filmoteca.</p>
+        <div class="hero__facts">
+          <div class="fact"><b>48</b><span>Butacas</span></div>
+          <div class="fact"><b>1948</b><span>Apertura</span></div>
+          <div class="fact"><b>35 mm</b><span>Último domingo</span></div>
+          <div class="fact"><b>6,50 €</b><span>Entrada general</span></div>
+        </div>
+      </div>
+
+      <aside class="board" aria-label="Sesiones de hoy">
+        <div class="board__head">
+          <h2>Hoy en la sala</h2>
+          <time id="boardDate">—</time>
+        </div>
+        <ul id="boardList"></ul>
+        <div class="board__foot" id="boardFoot">La taquilla cierra al empezar el último pase</div>
+      </aside>
+    </div>
+  </div>
+
+  <section id="cartelera">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="kicker">Cartelera</p>
+          <h2 class="sec">Esta semana en pantalla</h2>
+        </div>
+        <p>Seis títulos, sin publicidad antes de la película y con un descanso de diez minutos cuando la cinta pasa de dos horas. Las entradas se ponen a la venta con siete días de antelación.</p>
+      </div>
+
+      <div id="films"></div>
+
+      <div class="note">
+        <div class="note__sig">Nota del<br>programador</div>
+        <p>«Hemos tenido que renunciar a <b>Anatomía de una caída</b> el sábado porque el pase de <b>París, Texas</b> se nos iba a las once y media y el técnico tiene que coger el último metro. Si alguien protesta, que sepa que tiene razón. <b>— Julián, cabina.</b>»</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="sala">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="kicker">La sala</p>
+          <h2 class="sec">Un patio de butacas de 1948</h2>
+        </div>
+      </div>
+      <div class="split">
+        <div>
+          <p>El Palmira abrió como cine parroquial en el bajo de un edificio de la calle Embajadores. En los años sesenta se hizo famoso por programar sesiones dobles de madrugada; en los ochenta, por lo contrario: por cerrar a las once y no dejar entrar a nadie con la película empezada. Conservamos esa manía.</p>
+          <p style="margin-top:16px">La sala tiene 48 butacas de madera originales, restauradas en 2019 por un tapicero de la calle Mesón de Paredes. No hay ascensor: se accede por una escalera de diecisiete peldaños y hay dos espacios reservados para silla de ruedas en la fila F, que se reservan por teléfono.</p>
+          <p style="margin-top:16px">El proyector es un Kinoton FP 30 E para 35&nbsp;mm y un Christie digital para el resto de pases. Cuando cambiamos de formato entre sesiones, se oye el carro rodar detrás de la pared. Es parte del programa.</p>
+        </div>
+        <div>
+          <table class="hours">
+            <caption class="sr-only" style="position:absolute;left:-9999px">Horario de taquilla</caption>
+            <thead>
+              <tr><th scope="col">Día</th><th scope="col">Taquilla</th><th scope="col">Último pase</th></tr>
+            </thead>
+            <tbody id="hoursBody"></tbody>
+          </table>
+          <p class="bar-note">La taquilla abre treinta minutos antes del primer pase. Se puede comprar hasta el arranque del último pase; a partir de ahí, solo en el bar. Los lunes descansamos.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="bar">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="kicker">El bar</p>
+          <h2 class="sec">Café, cerveza y nada de palomitas</h2>
+        </div>
+        <p>Abrimos una hora antes de cada pase y cerramos cuando se va el último. Se puede entrar con la bebida a la sala, siempre que la botella no haga ruido al posarse.</p>
+      </div>
+      <div class="split">
+        <ul class="menu">
+          <li><span class="m-name">Café solo<small>Tostado en Lavapiés, tueste natural</small></span><span class="leader"></span><span class="m-price">1,40 €</span></li>
+          <li><span class="m-name">Cortado<small>Con leche de granja</small></span><span class="leader"></span><span class="m-price">1,60 €</span></li>
+          <li><span class="m-name">Caña de cerveza<small>Mahou clásica, tirada</small></span><span class="leader"></span><span class="m-price">2,20 €</span></li>
+          <li><span class="m-name">Vermut de grifo<small>Casa, con naranja y aceituna</small></span><span class="leader"></span><span class="m-price">2,80 €</span></li>
+          <li><span class="m-name">Vino de la casa<small>Ribera del Duero, copa de 15 cl</small></span><span class="leader"></span><span class="m-price">2,50 €</span></li>
+          <li><span class="m-name">Tortilla de patatas<small>Ración, con o sin cebolla (con)</small></span><span class="leader"></span><span class="m-price">3,50 €</span></li>
+          <li><span class="m-name">Empanada gallega<small>De atún, templada</small></span><span class="leader"></span><span class="m-price">3,00 €</span></li>
+          <li><span class="m-name">Agua mineral<small>50 cl, sin gas</small></span><span class="leader"></span><span class="m-price">1,20 €</span></li>
+        </ul>
+        <div>
+          <p style="font-family:var(--sans);font-size:13px;letter-spacing:.02em;line-height:1.85">El bar lo lleva <b>Amparo</b> desde 1996. Si tienes prisa, dilo: hay quien ha perdido el primer rollo esperando un cortado. No cobramos suplemento por la terraza de la puerta, que son dos taburetes y una sombrilla de un banco que ya no existe.</p>
+          <p style="font-family:var(--sans);font-size:13px;line-height:1.85;margin-top:16px;color:var(--ink-soft)">Aceptamos efectivo y tarjeta a partir de 3 €. No hay datáfono en la taquilla del bar, solo en la entrada.</p>
+          <div style="margin-top:26px;border:1px solid var(--line-strong);padding:18px 20px;background:var(--paper-2);font-family:var(--sans);font-size:12.5px;line-height:1.7">
+            <strong style="display:block;font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);margin-bottom:8px">Cata de los jueves</strong>
+            Una vez al mes, después del último pase, un vecino trae tres vinos y hablamos de la película hasta que nos echan. Gratis, aforo 20. Se apunta uno en la pizarra del bar.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="carnet">
+    <div class="wrap">
+      <div class="carnet">
+        <div>
+          <p class="kicker">Carnet Palmira</p>
+          <h2>Diez euros al año. Se paga solo en tres películas.</h2>
+          <p>Carnet de cartón, número escrito a mano y sin aplicación móvil. Cuesta 10 € al año y deja la entrada a 4,50 € cualquier día, incluidos los estrenos. También da derecho a reservar butaca con 10 días de antelación y a entrar en las catas del bar sin apuntarse.</p>
+          <p style="margin-top:14px;font-family:var(--sans);font-size:12.5px;color:var(--ink-soft)">Se hace en taquilla en dos minutos. Solo hace falta el DNI y una foto de carné; si no traes foto, te hacemos una con la webcam y sale como sale.</p>
+          <a href="#contacto" class="btn" style="margin-top:24px">Cómo hacerse el carnet</a>
+        </div>
+        <div class="card" aria-hidden="true">
+          <div class="card__top"><span>Cinema Palmira</span><span>Socio · Madrid</span></div>
+          <div class="card__num">Nº 0412</div>
+          <div class="card__bot">C/ Embajadores 84 · Desde 1948</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="kicker">Preguntas frecuentes</p>
+          <h2 class="sec">Lo que nos preguntan en taquilla</h2>
+        </div>
+      </div>
+      <details class="faq">
+        <summary>¿Se puede comprar la entrada en la puerta el mismo día?</summary>
+        <p>Sí, siempre que queden butacas. Con 48 localidades hay pases que se llenan, sobre todo los viernes y los domingos de 35 mm. Si compras por la web, la entrada queda reservada a tu nombre hasta diez minutos antes del pase; después la butaca se libera y se pone a la venta en taquilla.</p>
+      </details>
+      <details class="faq">
+        <summary>¿Hay descuento para personas en paro o estudiantes?</summary>
+        <p>Tarifa reducida de 5 € con carné de estudiante, de la ESO en adelante, o con tarjeta del SEPE en vigor. También para mayores de 65 y para familias numerosas. No pedimos justificante en taquilla si ya eres socio, pero si te lo pedimos en el acceso, no te enfades.</p>
+      </details>
+      <details class="faq">
+        <summary>Tengo movilidad reducida, ¿puedo entrar?</summary>
+        <p>La sala está en un primero sin ascensor, con diecisiete peldaños. En la fila F hay dos espacios para silla de ruedas que se reservan por teléfono (91 555 08 42) o por correo, no por la web. Si vienes con alguien, su entrada es gratuita. Somos conscientes de que la escalera es un problema y llevamos años intentando resolverlo con la comunidad de vecinos.</p>
+      </details>
+      <details class="faq">
+        <summary>¿Se puede entrar con comida o bebida de fuera?</summary>
+        <p>Con bebida comprada en el bar, sí. Con palomitas, no: no tenemos extractor y el olor se queda en la moqueta tres días. No es una norma de estilo, es una cuestión de limpieza.</p>
+      </details>
+      <details class="faq">
+        <summary>¿Por qué no hay publicidad ni tráilers?</summary>
+        <p>Porque la sesión empieza a la hora que dice la entrada. Ponemos un cartel de «última llamada» dos minutos antes y cerramos la puerta. Si llegas tarde, te cambiamos la entrada por otro pase, pero no entras a mitad de película.</p>
+      </details>
+      <details class="faq">
+        <summary>¿Las entradas se pueden devolver?</summary>
+        <p>Se devuelven íntegras hasta dos horas antes del pase, por la web o en taquilla. Después solo las cambiamos por otra sesión de la misma semana. Si se cancela una proyección por un problema técnico, devolvemos el importe en efectivo o en invitación, como prefieras.</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="contacto" style="border-bottom:0">
+    <div class="wrap contacto">
+      <div>
+        <p class="kicker">Dónde estamos</p>
+        <h2 class="sec">Calle Embajadores, 84</h2>
+        <address class="addr">
+          Cine Palmira<br>
+          28012 Madrid · Lavapiés
+          <small>
+            Metro Lavapiés (L3), salida Doctor Fourquet — 3 min<br>
+            Autobuses 27, 34, 36 y 41 · Bicimad en la plaza<br>
+            Código postal 28012 · CIF B-87 452 190
+          </small>
+        </address>
+        <div class="map" role="img" aria-label="Mapa esquemático de la ubicación del cine en la calle Embajadores, 84">
+          <div class="map__pin">
+            <span class="map__tag">Cine Palmira</span>
+            <i></i>
+          </div>
+          <span class="map__credit">Plano esquemático · no a escala</span>
+        </div>
+      </div>
+      <div>
+        <p class="kicker">Escribimos poco</p>
+        <h2 class="sec" style="margin-bottom:16px">Programación por correo</h2>
+        <p style="color:var(--ink-soft)">Un único envío los martes por la mañana con la cartelera de la semana y, de vez en cuando, una nota de Julián sobre alguna copia que se ha caído del cielo. Nada más.</p>
+        <form class="news" id="newsForm" novalidate>
+          <label for="newsEmail" style="position:absolute;left:-9999px">Correo electrónico</label>
+          <input type="email" id="newsEmail" placeholder="tu@correo.com" autocomplete="email" required>
+          <button class="btn" type="submit">Apuntarme</button>
+        </form>
+        <p class="news-note">Puedes darte de baja con un clic. No compartimos la lista con nadie: es una hoja de cálculo que lleva Amparo en el ordenador del bar.</p>
+        <p class="news-ok" id="newsOk">Hecho. Revisa el correo: te hemos mandado un enlace para confirmar.</p>
+        <p class="news-note" style="margin-top:22px">Para prensa, alquiler de sala y rodajes: <a href="mailto:prensa@cinepalmira.example" style="text-decoration:underline;text-underline-offset:3px">prensa@cinepalmira.example</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <div class="brand__word">Cine Palmira</div>
+        <p style="margin-top:14px;max-width:30ch;line-height:1.8">Sala única en el número 84 de la calle Embajadores. Programación independiente desde 1948, con un paréntesis de cuatro meses en 2011.</p>
+      </div>
+      <div>
+        <h4>Sala</h4>
+        <ul>
+          <li><a href="#cartelera">Cartelera</a></li>
+          <li><a href="#sala">Historia</a></li>
+          <li><a href="#carnet">Carnet de socio</a></li>
+          <li><a href="#bar">El bar</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Información</h4>
+        <ul>
+          <li><a href="#faq">Preguntas frecuentes</a></li>
+          <li><a href="#contacto">Cómo llegar</a></li>
+          <li><a href="#faq">Accesibilidad</a></li>
+          <li><a href="#contacto">Alquiler de sala</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contacto</h4>
+        <ul>
+          <li><a href="tel:+34915550842">91 555 08 42</a></li>
+          <li><a href="mailto:hola@cinepalmira.example">hola@cinepalmira.example</a></li>
+          <li>Taquilla: desde 30 min antes</li>
+          <li>Lunes cerrado</li>
+        </ul>
+      </div>
+    </div>
+    <div class="legal">
+      <span>© 2025 Cine Palmira S.L. · CIF B-87 452 190 · Todos los derechos reservados</span>
+      <span><a href="#top">Aviso legal</a> · <a href="#top">Privacidad</a> · <a href="#top">Cookies</a> · <a href="#top">Condiciones de compra</a></span>
+    </div>
+  </div>
+</footer>
+
+<div class="cookie" id="cookie" hidden>
+  <p>Usamos cookies propias para que la compra de entradas funcione. Nada de publicidad ni de seguimiento: no tenemos ni equipo para eso. <a href="#top">Más información</a>.</p>
+  <div class="row">
+    <button class="solid" id="cookieOk">Aceptar</button>
+    <button id="cookieNo">Solo esenciales</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="ticketDlg" aria-labelledby="tkTitle"></dialog>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- datos ---------------- */
+  const eur = n => n.toFixed(2).replace(".", ",") + " €";
+  const DAY_SHORT = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+  const DAY_LONG  = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+  const TODAY = new Date();
+  const todayIdx = TODAY.getDay();
+
+  const FILMS = [
+    {
+      id:"perfect-days", title:"Perfect Days", original:"Perfect Days", year:2023,
+      director:"Wim Wenders", country:"Japón / Alemania", duration:125, version:"VOSE", age:"+7",
+      tagline:"Un hombre, una furgoneta y las mismas canciones.",
+      synopsis:"Hirayama limpia los baños públicos de Shibuya y vive una vida minuciosamente ordenada: casetes, árboles pequeños, libros de bolsillo y la misma rutina cada mañana. Wenders filma la atención como una forma de felicidad, sin subrayarla. Si sales del cine con ganas de ordenar un armario, es normal.",
+      poster:{bg:"#20272a", fg:"#eadfc6", accent:"#8a5a3b", shape:"circle", note:"Reestreno · copia restaurada"},
+      sessions:[        {id:"pd-lun", days:[1], time:"19:30", low:false},
+        {id:"pd-mar", days:[2], time:"17:30", low:false},
+        {id:"pd-jue", days:[4], time:"17:30", low:false},
+        {id:"pd-vie", days:[5], time:"19:30", low:true},
+        {id:"pd-sab", days:[6], time:"17:15", low:false},
+        {id:"pd-dom", days:[0], time:"18:00", low:false}
+      ]
+    },
+    {
+      id:"anatomia", title:"Anatomía de una caída", original:"Anatomie d'une chute", year:2023,
+      director:"Justine Triet", country:"Francia", duration:151, version:"VOSE", age:"+12",
+      tagline:"Un juicio, una casa y una grabación de cuarenta segundos.",
+      synopsis:"Una escritora alemana es juzgada por la muerte de su marido en un chalet de los Alpes. La película no pregunta quién lo hizo, sino cuánto de una relación cabe en un tribunal. Se proyecta con descanso de diez minutos: es la única de la semana que lo necesita.",
+      poster:{bg:"#0f1a2b", fg:"#e8e6dd", accent:"#7d1a1f", shape:"band", note:"Estreno en el barrio"},
+      sessions:[        {id:"an-mar", days:[2], time:"20:00", low:true},
+        {id:"an-jue", days:[4], time:"19:55", low:true},
+        {id:"an-dom", days:[0], time:"15:00", low:false}
+      ]
+    },
+    {
+      id:"desprecio", title:"El desprecio", original:"Le Mépris", year:1963,
+      director:"Jean-Luc Godard", country:"Francia / Italia", duration:103, version:"VOSE", age:"+12",
+      tagline:"Capri, un guionista y una pareja que se deshace.",
+      synopsis:"Una pareja se rompe durante un rodaje en Capri, con Fritz Lang interpretándose a sí mismo y Raoul Coutard fotografiando el azul más famoso del cine europeo. Proyección en 35 mm el domingo a las 20:30, copia con subtítulos en castellano de 1998.",
+      poster:{bg:"#1b2f4b", fg:"#f0e9d9", accent:"#c8981f", shape:"arch", note:"35 mm · último domingo"},
+      sessions:[        {id:"de-lun", days:[1], time:"21:55", low:false},
+        {id:"de-vie", days:[5], time:"21:50", low:false},
+        {id:"de-dom", days:[0], time:"20:30", low:true, format:"35 mm"}
+      ]
+    },
+    {
+      id:"paris-texas", title:"París, Texas", original:"Paris, Texas", year:1984,
+      director:"Wim Wenders", country:"RFA / Francia", duration:147, version:"VOSE", age:"+12",
+      tagline:"Un hombre aparece en el desierto sin decir nada.",
+      synopsis:"Travis camina por Texas con una gorra roja y un silencio de cuatro años a la espalda. La segunda película de Wenders en cartelera este mes no es un capricho: llegó una copia nueva y el técnico quería probarla. Fotografía de Robby Müller, música de Ry Cooder, y ese plano final.",
+      poster:{bg:"#3a2118", fg:"#f4e6d0", accent:"#b3341f", shape:"triangle", note:"Nueva copia"},
+      sessions:[        {id:"pt-mie", days:[3], time:"19:30", low:false},
+        {id:"pt-sab", days:[6], time:"19:45", low:true}
+      ]
+    },
+    {
+      id:"calle-mayor", title:"Calle Mayor", original:"Calle Mayor", year:1956,
+      director:"Juan Antonio Bardem", country:"España", duration:99, version:"VE", age:"+12",
+      tagline:"Provincia, broma pesada y una mujer que espera.",
+      synopsis:"Bardem retrata la crueldad de un pueblo que se divierte a costa de una mujer soltera. Cine español rodado en Cuenca, con Betsy Blair y José Suárez, en una copia que nos ha prestado la Filmoteca un mes. Aprovechamos, porque no suele salir.",
+      poster:{bg:"#2c2822", fg:"#efe4cd", accent:"#c8981f", shape:"rings", note:"Ciclo Bardem"},
+      sessions:[        {id:"cm-lun", days:[1], time:"17:30", low:false},
+        {id:"cm-mie", days:[3], time:"17:30", low:false},
+        {id:"cm-vie", days:[5], time:"17:30", low:false},
+        {id:"cm-sab", days:[6], time:"15:00", low:false}
+      ]
+    },
+    {
+      id:"chihiro", title:"El viaje de Chihiro", original:"千と千尋の神隠し", year:2001,
+      director:"Hayao Miyazaki", country:"Japón", duration:125, version:"Español", age:"TP",
+      tagline:"Matinée de los sábados y domingos a las 12:00.",
+      synopsis:"Sesión familiar doblada al castellano, con luz de sala a media intensidad los primeros diez minutos para quien entra con prisa. Entrada a 4 € para menores de 14 años. Los adultos sin niños pagan tarifa general, aunque nadie te va a pedir explicaciones.",
+      poster:{bg:"#122024", fg:"#f2e8cf", accent:"#a8412c", shape:"arch", note:"Matinée familiar"},
+      sessions:[
+        {id:"ch-sab", days:[6], time:"12:00", low:false},
+        {id:"ch-dom", days:[0], time:"12:00", low:false}
+      ]
+    }
+  ];
+
+  const TARIFFS = [
+    {id:"general", name:"General", note:"Butaca numerada", price:6.50},
+    {id:"carnet", name:"Carnet Palmira", note:"Se te pide el carnet en el acceso", price:4.50},
+    {id:"reducida", name:"Reducida", note:"Estudiantes, +65 y personas en paro", price:5.00}
+  ];
+  const MATINEE = 4.00;
+  const THURSDAY_PRICE = 4.50;
+
+  /* ocupación pseudoaleatoria pero estable por sesión */
+  function hash(str){
+    let h = 2166136261;
+    for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return Math.abs(h);
+  }
+  const bookedSeats = {}; // sesión -> Set
+  function seatsFor(sessionId){
+    if(!bookedSeats[sessionId]){
+      const set = new Set();
+      for(const row of ["A","B","C","D","E","F"]){
+        for(let n=1;n<=8;n++){
+          const v = hash(sessionId + row + n) % 100;
+          if(v < 26) set.add(row+n);
+        }
+      }
+      bookedSeats[sessionId] = set;
+    }
+    return bookedSeats[sessionId];
+  }
+
+  /* ---------------- cabecera / fecha ---------------- */
+  const fechaTxt = TODAY.toLocaleDateString("es-ES",{weekday:"long", day:"numeric", month:"long"});
+  document.getElementById("fechaHoy").textContent = fechaTxt;
+  document.getElementById("boardDate").textContent = DAY_SHORT[todayIdx] + " " + TODAY.getDate() + "/" + String(TODAY.getMonth()+1).padStart(2,"0");
+
+  /* sesiones de hoy ordenadas */
+  function todaySessions(){
+    const out = [];
+    FILMS.forEach(f => f.sessions.forEach(s => { if(s.days.includes(todayIdx)) out.push({film:f, s}); }));
+    return out.sort((a,b)=> a.s.time.localeCompare(b.s.time));
+  }
+  const board = document.getElementById("boardList");
+  const todays = todaySessions();
+  if(todays.length){
+    board.innerHTML = todays.map(({film,s}) => `
+      <li>
+        <span class="b-time">${s.time}</span>
+        <span class="b-title">${film.title}<small>${film.director} · ${film.duration} min</small></span>
+        <span class="b-ver">${s.format || film.version}</span>
+      </li>`).join("");
+  } else {
+    board.innerHTML = `<li class="b-empty">Hoy descansamos. La sala vuelve mañana con la cartelera habitual.</li>`;
+  }
+
+  /* estado taquilla */
+  (function status(){
+    if(todays.length === 0){
+      document.getElementById("statusDot").classList.add("dot--closed");
+      document.getElementById("statusText").textContent = "Hoy cerrado";
+      document.getElementById("boardFoot").textContent = "Los lunes no hay sesiones";
+      return;
+    }
+    const times = todays.map(({s}) => s.time.split(":").reduce((h,m)=> (+h*60) + (+m), 0));
+    const first = Math.min(...times), last = Math.max(...times);
+    const now = TODAY.getHours()*60 + TODAY.getMinutes();
+    const open = now >= first - 30 && now <= last + 15;
+    document.getElementById("statusDot").classList.toggle("dot--closed", !open);
+    document.getElementById("statusText").textContent = open ? "Taquilla abierta ahora" : "Taquilla cerrada · compra online";
+  })();
+
+  /* ---------------- cartelera ---------------- */
+  function nextOccurrences(film, limit){
+    const out = [];
+    for(let d=0; d<8 && out.length<limit; d++){
+      const dayIdx = (todayIdx + d) % 7;
+      film.sessions.filter(s => s.days.includes(dayIdx))
+        .sort((a,b)=> a.time.localeCompare(b.time))
+        .forEach(s => out.push({s, dayIdx, offset:d}));
+    }
+    return out.slice(0, limit);
+  }
+
+  document.getElementById("films").innerHTML = FILMS.map((f, i) => {
+    const p = f.poster;
+    const chips = nextOccurrences(f, 4).map(({s, dayIdx, offset}) => {
+      const label = offset === 0 ? "Hoy" : (offset === 1 ? "Mañana" : DAY_SHORT[dayIdx]);
+      return `<button class="chip ${offset===0?"chip--today":""}" data-session="${s.id}" data-film="${f.id}" aria-label="Comprar entrada para ${f.title}, ${label} a las ${s.time}">
+        ${label} <b>${s.time}</b>${s.low ? '<span class="chip__low">Últimas</span>' : ""}
+      </button>`;
+    }).join("");
+
+    return `
+    <article class="film" id="f-${f.id}">
+      <div class="poster poster--${p.shape}" style="--p-bg:${p.bg};--p-fg:${p.fg};--p-accent:${p.accent}" aria-hidden="true">
+        <span class="shape"></span>
+        <span class="poster__label">${p.note}</span>
+        <span class="poster__title">${f.title}</span>
+        <span class="poster__meta">${f.director.split(" ").slice(-1)[0]} · ${f.year}</span>
+      </div>
+      <div class="film__body">
+        <h3>${f.title}</h3>
+        <p class="film__orig">${f.original} · ${f.year}</p>
+        <div class="credits">
+          <span>Dir. ${f.director}</span>
+          <span>${f.country}</span>
+          <span>${f.duration} min</span>
+          <span class="pill">${f.version}</span>
+          <span class="pill pill--age">${f.age}</span>
+        </div>
+        <p class="film__syn" data-syn="${i}">
+          ${f.tagline} <span class="more">${f.synopsis}</span>
+          <button class="readmore" data-more="${i}" aria-expanded="false">Leer más</button>
+        </p>
+        <div class="sessions">
+          <span class="sessions__label">Próximos pases</span>
+          ${chips}
+        </div>
+      </div>
+    </article>`;
+  }).join("");
+
+  /* leer más */
+  document.addEventListener("click", e => {
+    const btn = e.target.closest("[data-more]");
+    if(!btn) return;
+    const p = btn.closest(".film__syn");
+    const open = p.classList.toggle("open");
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Leer menos" : "Leer más";
+  });
+
+  /* horarios de taquilla */
+  const HOURS = {
+    1:["17:00 – 22:25","21:55"], 2:["17:00 – 20:30","20:00"], 3:["17:00 – 20:00","19:30"],
+    4:["17:00 – 20:25","19:55"], 5:["17:00 – 22:20","21:50"], 6:["11:30 – 20:15","19:45"],
+    0:["11:30 – 21:00","20:30"]
+  };
+  document.getElementById("hoursBody").innerHTML = [1,2,3,4,5,6,0].map(d => {
+    const h = HOURS[d];
+    return `<tr class="${d===todayIdx?"is-today":""}">
+      <th scope="row" style="text-transform:none;letter-spacing:0;font-size:13.5px;color:inherit;border-bottom:1px solid var(--line)">${DAY_LONG[d]}</th>
+      <td>${h[0]}</td><td>${h[1]}</td></tr>`;
+  }).join("");
+
+  /* ---------------- diálogo de entradas ---------------- */
+  const dlg = document.getElementById("ticketDlg");
+  let state = {film:null, session:null, seats:[], tariff:"general", price:6.50};
+
+  function findSession(sessionId){
+    for(const f of FILMS){
+      const s = f.sessions.find(x => x.id === sessionId);
+      if(s) return {film:f, session:s};
+    }
+    return null;
+  }
+
+  function priceFor(film, session, tariffId){
+    const isMatinee = film.id === "chihiro";
+    if(isMatinee) return MATINEE;
+    if(session.days.includes(4)) return THURSDAY_PRICE;
+    return TARIFFS.find(t => t.id === tariffId).price;
+  }
+
+  function renderTicket(){
+    const {film, session} = state;
+    const occupied = seatsFor(session.id);
+    const dayIdx = session.days[0] !== undefined ? session.days[0] : todayIdx;
+    const isMatinee = film.id === "chihiro";
+    const thursday = session.days.includes(4);
+
+    const rows = ["A","B","C","D","E","F"].map(r => {
+      let cells = "";
+      for(let n=1;n<=8;n++){
+        const id = r+n;
+        const taken = occupied.has(id);
+        const sel = state.seats.includes(id);
+        cells += `<button class="seat" data-seat="${id}" ${taken?"disabled":""} aria-pressed="${sel}"
+          aria-label="Fila ${r}, butaca ${n}${taken?", ocupada":""}"></button>`;
+        if(n===4) cells += `<span class="aisle" aria-hidden="true"></span>`;
+      }
+      return `<div class="row"><span class="row__tag">${r}</span>${cells}</div>`;
+    }).join("");
+
+    const tariffHtml = isMatinee
+      ? `<div class="sumline" style="padding:12px 0 4px"><span>Matinée familiar · precio único</span><span style="font-weight:600;color:var(--ink)">${eur(MATINEE)}</span></div>`
+      : TARIFFS.map(t => `
+          <label>
+            <input type="radio" name="tarifa" value="${t.id}" ${state.tariff===t.id?"checked":""}>
+            <span class="t-name">${t.name}<small>${t.note}</small></span>
+            <span class="t-price">${eur(t.price)}</span>
+          </label>`).join("") +
+        (thursday ? `<p class="tiny" style="margin-top:10px">Hoy es jueves: día del espectador, todas las localidades a ${eur(THURSDAY_PRICE)}.</p>` : "");
+
+    const unit = priceFor(film, session, state.tariff);
+    const total = unit * state.seats.length;
+
+    dlg.innerHTML = `
+      <div class="tk__head">
+        <div>
+          <p class="tk__eyebrow">Compra de entradas</p>
+          <h3 id="tkTitle">${film.title}</h3>
+          <p class="when">${DAY_LONG[dayIdx]} · ${session.time} h · ${film.duration} min · ${session.format || film.version} · Sala única</p>
+        </div>
+        <button class="close" id="tkClose" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="tk__body">
+        <div class="tk__left">
+          <div class="screen"><span>Pantalla</span></div>
+          <div id="seatMap">${rows}</div>
+          <div class="legend">
+            <span><i class="sw"></i>Libre</span>
+            <span><i class="sw sw--sel"></i>Tu butaca</span>
+            <span><i class="sw sw--occ"></i>Ocupada</span>
+            <span>Fila F: espacios para silla de ruedas, solo en taquilla</span>
+          </div>
+        </div>
+        <div class="tk__right">
+          <h4>1 · Butacas</h4>
+          <div class="seatsout" id="seatsOut">Todavía no has elegido butaca</div>
+          <h4>2 · Tarifa</h4>
+          <fieldset class="tariffs" style="border:0;padding:0;margin:0 0 18px">
+            <legend style="position:absolute;left:-9999px">Tarifa</legend>
+            ${tariffHtml}
+          </fieldset>
+          <h4>3 · Resumen</h4>
+          <div class="sumline"><span>Butacas</span><span id="outCount">0</span></div>
+          <div class="sumline"><span>Precio unitario</span><span id="outUnit">${eur(unit)}</span></div>
+          <div class="sumline total"><span>Total</span><b id="outTotal">0,00 €</b></div>
+          <div class="field" style="margin-top:18px">
+            <label for="tkEmail">Correo electrónico</label>
+            <input type="email" id="tkEmail" placeholder="tu@correo.com" autocomplete="email">
+            <p class="err" id="errMsg"></p>
+          </div>
+          <button class="btn btn--full" id="tkBuy">Confirmar reserva</button>
+          <p class="tiny">Las butacas quedan reservadas a tu nombre hasta 10 minutos antes del pase. Sin gastos de gestión. Puedes anular sin coste hasta 2 h antes.</p>
+        </div>
+      </div>`;
+
+    updateSummary();
+
+    dlg.querySelector("#tkClose").addEventListener("click", () => dlg.close());
+    dlg.querySelectorAll(".seat").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.seat;
+        const i = state.seats.indexOf(id);
+        if(i > -1){ state.seats.splice(i,1); }
+        else {
+          if(state.seats.length >= 6){ toast("Máximo 6 butacas por compra. Para grupos, llámanos."); return; }
+          state.seats.push(id);
+        }
+        state.seats.sort();
+        btn.setAttribute("aria-pressed", String(i === -1));
+        updateSummary();
+      });
+    });
+    dlg.querySelectorAll('input[name="tarifa"]').forEach(r => {
+      r.addEventListener("change", () => { state.tariff = r.value; updateSummary(); });
+    });
+    dlg.querySelector("#tkBuy").addEventListener("click", confirmBuy);
+    dlg.querySelector("#tkEmail").addEventListener("input", () => {
+      dlg.querySelector("#tkEmail").setAttribute("aria-invalid","false");
+      dlg.querySelector("#errMsg").classList.remove("show");
+    });
+  }
+
+  function updateSummary(){
+    const {film, session} = state;
+    const out = dlg.querySelector("#seatsOut");
+    if(!out) return;
+    out.textContent = state.seats.length
+      ? state.seats.join(" · ")
+      : "Todavía no has elegido butaca";
+    const unit = priceFor(film, session, state.tariff);
+    dlg.querySelector("#outCount").textContent = state.seats.length;
+    dlg.querySelector("#outUnit").textContent = eur(unit);
+    dlg.querySelector("#outTotal").textContent = eur(unit * state.seats.length);
+  }
+
+  function confirmBuy(){
+    const email = dlg.querySelector("#tkEmail");
+    const err = dlg.querySelector("#errMsg");
+    if(state.seats.length === 0){
+      err.textContent = "Elige al menos una butaca en el plano.";
+      err.classList.add("show");
+      dlg.querySelector("#seatMap").classList.remove("shake");
+      void dlg.querySelector("#seatMap").offsetWidth;
+      dlg.querySelector("#seatMap").classList.add("shake");
+      return;
+    }
+    const val = email.value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(val)){
+      err.textContent = "Necesitamos un correo válido para enviarte la entrada.";
+      err.classList.add("show");
+      email.setAttribute("aria-invalid","true");
+      email.focus();
+      return;
+    }
+    const {film, session} = state;
+    const unit = priceFor(film, session, state.tariff);
+    const total = unit * state.seats.length;
+    const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const code = "PLM-" + letters[Math.floor(Math.random()*letters.length)] + letters[Math.floor(Math.random()*letters.length)] +
+                 String(Math.floor(Math.random()*900)+100);
+
+    //marCar butacas como ocupadas
+    const occ = seatsFor(session.id);
+    state.seats.forEach(s => occ.add(s));
+
+    const dayIdx = session.days[0] !== undefined ? session.days[0] : todayIdx;
+    dlg.innerHTML = `
+      <div class="done">
+        <div class="done__check" aria-hidden="true">✓</div>
+        <h3>Butacas reservadas</h3>
+        <p>Te hemos enviado la entrada a <strong>${val}</strong>. También puedes recogerla en taquilla dando este código.</p>
+        <div class="code">${code}</div>
+        <div class="ticket-stub">
+          <div><span>Película</span><span>${film.title}</span></div>
+          <div><span>Día</span><span>${DAY_LONG[dayIdx]} · ${session.time} h</span></div>
+          <div><span>Butacas</span><span>${state.seats.join(", ")}</span></div>
+          <div><span>Formato</span><span>${session.format || film.version}</span></div>
+          <div><span>Total</span><span>${eur(total)}</span></div>
+        </div>
+        <p class="tiny" style="text-align:left">Llega con diez minutos de margen: a la hora exacta cerramos la puerta y no hay publicidad que justifique el retraso. Si no puedes venir, anula antes de dos horas y liberamos las butacas.</p>
+        <button class="btn" id="doneClose" style="margin-top:24px">Cerrar</button>
+      </div>`;
+    dlg.querySelector("#doneClose").addEventListener("click", () => { dlg.close(); refreshChips(); });
+    state.seats = [];
+  }
+
+  function refreshChips(){
+    // actualizar marcas de "últimas" no hace falta; basta con no dejar el estado inconsistente
+  }
+
+  document.addEventListener("click", e => {
+    const chip = e.target.closest("[data-session]");
+    if(!chip) return;
+    const found = findSession(chip.dataset.session);
+    if(!found) return;
+    state = {film:found.film, session:found.session, seats:[], tariff:"general", price:6.50};
+    renderTicket();
+    dlg.showModal();
+  });
+
+  dlg.addEventListener("click", e => {
+    if(e.target === dlg) dlg.close();
+  });
+
+  /* ---------------- newsletter ---------------- */
+  const newsForm = document.getElementById("newsForm");
+  newsForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const input = document.getElementById("newsEmail");
+    const val = input.value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(val)){
+      input.style.borderColor = "#b3341f";
+      input.focus();
+      toast("Ese correo no parece correcto.");
+      return;
+    }
+    input.style.borderColor = "";
+    newsForm.style.display = "none";
+    document.getElementById("newsOk").style.display = "block";
+  });
+
+  /* ---------------- cookies ---------------- */
+  const cookie = document.getElementById("cookie");
+  setTimeout(() => { cookie.hidden = false; }, 1400);
+  document.getElementById("cookieOk").addEventListener("click", () => { cookie.hidden = true; toast("Gracias. Nada de seguimiento."); });
+  document.getElementById("cookieNo").addEventListener("click", () => { cookie.hidden = true; });
+
+  /* ---------------- menú móvil ---------------- */
+  const burger = document.getElementById("burger");
+  const nav = document.getElementById("nav");
+  burger.addEventListener("click", () => {
+    const open = nav.classList.toggle("open");
+    burger.setAttribute("aria-expanded", String(open));
+    burger.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+  });
+  nav.addEventListener("click", e => {
+    if(e.target.tagName === "A"){
+      nav.classList.remove("open");
+      burger.setAttribute("aria-expanded","false");
+    }
+  });
+
+  /* ---------------- toast ---------------- */
+  let toastTimer;
+  function toast(msg){
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+})();
+</script>
+</body>
+</html>

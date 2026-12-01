@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Índice de proyectos · Laboratorio</title>
+<meta name="description" content="Índice local de proyectos: demos, escenas 3D y pruebas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f5f1;
+    --surface:#ffffff;
+    --surface-2:#fbfaf7;
+    --ink:#16181a;
+    --muted:#6b6f76;
+    --faint:#93979d;
+    --line:#e4e2dc;
+    --line-strong:#cfccc3;
+    --accent:#145c4d;
+    --accent-soft:#e7f0ec;
+    --focus:#0b4a3e;
+    --radius:10px;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  a{color:inherit}
+  ::selection{background:var(--accent);color:#fff}
+  .sr-only{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap;border:0;
+  }
+  .skip{
+    position:absolute;left:16px;top:-60px;z-index:100;background:var(--ink);color:#fff;
+    padding:10px 16px;border-radius:6px;text-decoration:none;font-size:13px;transition:top .15s ease;
+  }
+  .skip:focus{top:12px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    border-bottom:1px solid var(--line);
+    background:var(--surface);
+    position:sticky;top:0;z-index:20;
+  }
+  .topbar__inner{
+    max-width:1080px;margin:0 auto;padding:0 24px;height:52px;
+    display:flex;align-items:center;gap:16px;
+  }
+  .crumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);min-width:0}
+  .crumb strong{color:var(--ink);font-weight:600}
+  .crumb span.sep{color:var(--line-strong)}
+  .crumb .path{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar__right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .pill-status{
+    display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);
+    border:1px solid var(--line);border-radius:999px;padding:4px 11px 4px 9px;background:var(--surface-2);
+  }
+  .pill-status i{width:6px;height:6px;border-radius:50%;background:#2f8a5f;flex:none}
+  .btn-quiet{
+    font-family:var(--sans);font-size:13px;color:var(--ink);background:transparent;
+    border:1px solid var(--line-strong);border-radius:6px;padding:6px 12px;cursor:pointer;
+    transition:background .14s ease,border-color .14s ease;
+  }
+  .btn-quiet:hover{background:var(--surface-2);border-color:var(--muted)}
+  .btn-quiet:active{transform:translateY(.5px)}
+
+  /* ---------- page ---------- */
+  .page{max-width:1080px;margin:0 auto;padding:40px 24px 72px}
+  .head{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;flex-wrap:wrap}
+  h1{
+    font-size:26px;line-height:1.2;letter-spacing:-.015em;font-weight:600;margin:0 0 8px;
+  }
+  .lede{margin:0;color:var(--muted);font-size:14.5px;max-width:52ch}
+  .head__meta{
+    font-family:var(--mono);font-size:11.5px;color:var(--faint);
+    display:flex;gap:14px;flex-wrap:wrap;padding-bottom:4px;
+  }
+  .head__meta b{color:var(--muted);font-weight:500}
+
+  /* ---------- controls ---------- */
+  .controls{
+    margin-top:28px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+    padding-bottom:18px;border-bottom:1px solid var(--line);
+  }
+  .search{
+    position:relative;flex:1 1 260px;min-width:0;
+  }
+  .search svg{
+    position:absolute;left:12px;top:50%;transform:translateY(-50%);
+    width:15px;height:15px;color:var(--faint);pointer-events:none;
+  }
+  .search input{
+    width:100%;font-family:var(--sans);font-size:14px;color:var(--ink);
+    background:var(--surface);border:1px solid var(--line-strong);border-radius:7px;
+    padding:10px 34px 10px 36px;
+    transition:border-color .14s ease,box-shadow .14s ease;
+  }
+  .search input::placeholder{color:var(--faint)}
+  .search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .search kbd{
+    position:absolute;right:9px;top:50%;transform:translateY(-50%);
+    font-family:var(--mono);font-size:10.5px;color:var(--faint);
+    border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:var(--surface-2);
+    pointer-events:none;
+  }
+  .filters{display:flex;gap:6px;flex-wrap:wrap}
+  .filter{
+    font-family:var(--sans);font-size:12.5px;color:var(--muted);background:transparent;
+    border:1px solid transparent;border-radius:999px;padding:6px 12px;cursor:pointer;
+    transition:background .14s ease,color .14s ease,border-color .14s ease;
+  }
+  .filter:hover{background:var(--surface);border-color:var(--line);color:var(--ink)}
+  .filter[aria-pressed="true"]{
+    background:var(--ink);border-color:var(--ink);color:#fff;
+  }
+  .filter .n{
+    font-family:var(--mono);font-size:10.5px;opacity:.65;margin-left:5px;
+  }
+
+  /* ---------- recents ---------- */
+  .recents{margin-top:22px;display:none;align-items:center;gap:10px;flex-wrap:wrap}
+  .recents.show{display:flex}
+  .recents__label{
+    font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);font-weight:500;
+  }
+  .recents a{
+    font-family:var(--mono);font-size:11.5px;text-decoration:none;color:var(--ink);
+    background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:3px 8px;
+    transition:border-color .14s ease;
+  }
+  .recents a:hover{border-color:var(--accent);color:var(--focus)}
+  .recent-chip{
+    font-family:var(--mono);font-size:11.5px;color:var(--muted);background:var(--surface);
+    border:1px solid var(--line);border-radius:5px;padding:3px 8px;
+  }
+
+  /* ---------- list ---------- */
+  .list{margin:26px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+  .row{
+    display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;
+    transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease;
+  }
+  .row:hover{border-color:var(--line-strong);box-shadow:0 2px 10px rgba(22,24,26,.05)}
+  .row:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .row__main{
+    display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:center;
+    text-decoration:none;min-width:0;
+  }
+  .tile{
+    width:44px;height:44px;border-radius:9px;display:grid;place-items:center;flex:none;
+    border:1px solid rgba(22,24,26,.07);
+  }
+  .tile svg{width:21px;height:21px;stroke-width:1.6}
+  .tile--juegos{background:#f0ebf6;color:#5d4478}
+  .tile--escena{background:#e6efea;color:#2c6350}
+  .tile--cine{background:#f6ece2;color:#855531}
+  .tile--pruebas{background:#eeece6;color:#5b5649}
+  .row__text{min-width:0}
+  .row__title{
+    display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;
+    font-size:15px;font-weight:520;letter-spacing:-.005em;color:var(--ink);
+  }
+  .row:hover .row__title{text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
+  .tag{
+    font-size:10.5px;letter-spacing:.04em;color:var(--muted);background:var(--surface-2);
+    border:1px solid var(--line);border-radius:3px;padding:1px 6px;font-weight:400;
+    text-transform:lowercase;
+  }
+  .row__sub{
+    display:flex;align-items:center;gap:9px;margin-top:3px;min-width:0;
+    font-size:12.5px;color:var(--muted);
+  }
+  .row__file{
+    font-family:var(--mono);font-size:11.5px;color:var(--faint);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px;
+  }
+  .row__sub .dot{width:3px;height:3px;border-radius:50%;background:var(--line-strong);flex:none}
+  .row__desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .row__side{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .vers{display:flex;gap:5px;flex-wrap:wrap}
+  .vers a{
+    font-family:var(--mono);font-size:11.5px;text-decoration:none;
+    color:var(--ink);background:var(--surface-2);border:1px solid var(--line-strong);
+    border-radius:5px;padding:4px 9px;transition:.14s ease;
+  }
+  .vers a:hover,.vers a:focus-visible{
+    background:var(--accent);border-color:var(--accent);color:#fff;outline:none;
+  }
+  .vers a.single{
+    background:var(--ink);border-color:var(--ink);color:#fff;
+    display:inline-flex;align-items:center;gap:6px;padding:5px 11px;
+  }
+  .vers a.single:hover{background:var(--accent);border-color:var(--accent)}
+  .vers a.single svg{width:11px;height:11px}
+
+  .empty{
+    display:none;text-align:center;padding:64px 24px;border:1px dashed var(--line-strong);
+    border-radius:var(--radius);background:var(--surface-2);margin-top:26px;
+  }
+  .empty.show{display:block}
+  .empty h2{font-size:15px;margin:0 0 6px;font-weight:600}
+  .empty p{margin:0;color:var(--muted);font-size:13.5px}
+  .empty button{
+    margin-top:16px;font-family:var(--sans);font-size:13px;padding:7px 14px;cursor:pointer;
+    background:var(--surface);border:1px solid var(--line-strong);border-radius:6px;
+  }
+  .empty button:hover{border-color:var(--muted)}
+
+  /* ---------- footer ---------- */
+  footer{
+    border-top:1px solid var(--line);margin-top:56px;padding-top:22px;
+    display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;
+    font-size:12px;color:var(--faint);
+  }
+  footer p{margin:0}
+  footer code{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+
+  /* ---------- dialog ---------- */
+  dialog{
+    border:1px solid var(--line-strong);border-radius:12px;padding:0;background:var(--surface);
+    color:var(--ink);width:min(560px,calc(100vw - 32px));
+    box-shadow:0 24px 60px rgba(22,24,26,.18);
+  }
+  dialog::backdrop{background:rgba(22,24,26,.34)}
+  .dlg__head{
+    display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
+    padding:18px 20px 14px;border-bottom:1px solid var(--line);
+  }
+  .dlg__head h2{font-size:15px;margin:0 0 3px;font-weight:600}
+  .dlg__head p{margin:0;font-size:12.5px;color:var(--muted)}
+  .dlg__close{
+    background:transparent;border:1px solid var(--line);border-radius:5px;width:28px;height:28px;
+    cursor:pointer;display:grid;place-items:center;color:var(--muted);flex:none;font-size:14px;
+    line-height:1;
+  }
+  .dlg__close:hover{background:var(--surface-2);color:var(--ink)}
+  .dlg__body{padding:18px 20px 20px}
+  .dlg__body p{margin:0 0 12px;font-size:13.5px;color:var(--muted)}
+  pre{
+    margin:0 0 14px;background:#171a1c;color:#e8e6df;border-radius:8px;padding:14px 16px;
+    overflow:auto;font-family:var(--mono);font-size:11.5px;line-height:1.7;
+  }
+  pre .k{color:#8fd6bd}
+  pre .s{color:#e0b98a}
+  .dlg__foot{display:flex;gap:8px;justify-content:flex-end}
+  .btn-primary{
+    font-family:var(--sans);font-size:13px;padding:7px 14px;border-radius:6px;cursor:pointer;
+    background:var(--ink);color:#fff;border:1px solid var(--ink);
+  }
+  .btn-primary:hover{background:var(--accent);border-color:var(--accent)}
+
+  @media (max-width:760px){
+    .page{padding:28px 18px 56px}
+    .topbar__inner{padding:0 18px;gap:10px}
+    .crumb .path{display:none}
+    .pill-status{display:none}
+    h1{font-size:22px}
+    .row{grid-template-columns:1fr;gap:10px;padding:14px}
+    .row__side{justify-content:flex-start;padding-left:58px}
+    .row__file{max-width:150px}
+    .row__sub{flex-wrap:wrap;row-gap:2px}
+    footer{margin-top:40px}
+  }
+  @media (max-width:420px){
+    .row__desc{display:none}
+    .controls{gap:10px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important;scroll-behavior:auto !important}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#proyectos">Ir al listado de proyectos</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <div class="crumb">
+      <strong>Laboratorio</strong>
+      <span class="sep">/</span>
+      <span class="path">~/demos/indice.html</span>
+    </div>
+    <div class="topbar__right">
+      <span class="pill-status"><i></i>archivos locales</span>
+      <button class="btn-quiet" id="btnHelp" type="button">Cómo añadir uno</button>
+    </div>
+  </div>
+</div>
+
+<main class="page">
+  <div class="head">
+    <div>
+      <h1>Índice de proyectos</h1>
+      <p class="lede">Todo lo que estoy probando, en un solo sitio. Cada entrada abre el archivo HTML que tiene al lado; si hay varias versiones, se elige aquí al lado.</p>
+    </div>
+    <div class="head__meta">
+      <span><b id="metaProjects">0</b> proyectos</span>
+      <span><b id="metaFiles">0</b> archivos</span>
+      <span>actualizado <b>hoy</b></span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path>
+      </svg>
+      <label class="sr-only" for="q">Buscar proyecto</label>
+      <input id="q" type="search" placeholder="Buscar por nombre, archivo o etiqueta" autocomplete="off" spellcheck="false">
+      <kbd>/</kbd>
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="Filtrar por tipo"></div>
+  </div>
+
+  <div class="recents" id="recents" aria-live="polite">
+    <span class="recents__label">Abiertos hace un momento</span>
+    <span id="recentsList" style="display:flex;gap:6px;flex-wrap:wrap"></span>
+  </div>
+
+  <p class="sr-only" id="liveCount" aria-live="polite"></p>
+
+  <ul class="list" id="proyectos"></ul>
+
+  <div class="empty" id="empty">
+    <h2>Nada coincide con «<span id="emptyTerm"></span>»</h2>
+    <p>Prueba con otra palabra o quita el filtro de tipo.</p>
+    <button type="button" id="resetFilters">Borrar búsqueda y filtros</button>
+  </div>
+
+  <footer>
+    <p>Índice hecho a mano · sin cookies, sin analítica · <code>indice.html</code></p>
+    <p>Los enlaces apuntan a archivos de esta misma carpeta.</p>
+  </footer>
+</main>
+
+<dialog id="helpDlg" aria-labelledby="helpTitle">
+  <div class="dlg__head">
+    <div>
+      <h2 id="helpTitle">Añadir un proyecto</h2>
+      <p>Un archivo nuevo y una línea en el array.</p>
+    </div>
+    <button class="dlg__close" id="helpClose" type="button" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="dlg__body">
+    <p>1. Deja el HTML en la misma carpeta que este índice.<br>2. Añade un objeto al listado <code>proyectos</code>, al principio del script (no olvides la coma final):</p>
+    <pre><code>{ nombre: <span class="s">"Mi demo"</span>, tipo: <span class="s">"juegos"</span>, icon: <span class="s">"star"</span>,
+  file: <span class="s">"mi_demo.html"</span>, desc: <span class="s">"Qué hace, en una línea."</span>,
+  tags: [<span class="s">"demo"</span>],
+  versiones: [{ label: <span class="s">"v1"</span>, file: <span class="s">"mi_demo.html"</span> }] },</code></pre>
+    <p style="margin-bottom:0">Los tipos disponibles son <code>juegos</code>, <code>escena</code>, <code>cine</code> y <code>pruebas</code>. El recuento de la cabecera se actualiza solo.</p>
+    <div class="dlg__foot" style="margin-top:18px">
+      <button class="btn-primary" id="helpOk" type="button">Entendido</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  "use strict";
+
+  const ICONS = {
+    road:'<path d="M6 21L9 3M18 21l-3-18"/><path d="M12 4v3M12 11v3M12 18v2"/>',
+    building:'<path d="M4 21V8l8-4 8 4v13"/><path d="M9 21v-5h6v5"/><path d="M8 11h1M15 11h1M8 14h1M15 14h1"/>',
+    fist:'<path d="M7 12V8a2 2 0 014 0v3"/><path d="M11 11V7a2 2 0 014 0v4"/><path d="M15 11V9a2 2 0 014 0v5a6 6 0 01-6 6h-1a6 6 0 01-5-3l-2-4a2 2 0 013-2"/>',
+    star:'<path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.4L12 17.2 6.4 20.3l1.3-6.4L3 9.6l6.3-.7z"/>',
+    flask:'<path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/><path d="M8.5 15h7"/>',
+    coin:'<circle cx="12" cy="12" r="8"/><path d="M12 8.5v7M10 10.5h3a1.6 1.6 0 010 3.2h-3"/>',
+    rain:'<path d="M7 15a4 4 0 01.4-8A5.5 5.5 0 0118 8.4a3.6 3.6 0 01-.3 6.6"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
+    film:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14M16 5v14"/>',
+    cubes:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+    arrow:'<path d="M7 17L17 7M9 7h8v8"/>'
+  };
+  const COLORS = {
+    juegos:{cls:"tile--juegos", label:"Juegos"},
+    escena:{cls:"tile--escena", label:"Escenas 3D"},
+    cine:{cls:"tile--cine", label:"Cine"},
+    pruebas:{cls:"tile--pruebas", label:"Pruebas"}
+  };
+
+  const proyectos = [
+    { nombre:"Autopista", tipo:"escena", icon:"road", file:"autopista_v1.html",
+      desc:"Carretera sin fin con tráfico y niebla a lo lejos.",
+      tags:["3D","escena"], versiones:[{label:"v1",file:"autopista_v1.html"}] },
+
+    { nombre:"Colegio 3D", tipo:"escena", icon:"building", file:"colegio_3d.html",
+      desc:"Recorrido por el edificio en primera persona.",
+      tags:["3D","recorrido"], versiones:[{label:"3D",file:"colegio_3d.html"}] },
+
+    { nombre:"Pegar puñetazos", tipo:"juegos", icon:"fist", file:"pegar_punetazos.html",
+      desc:"Saco de boxeo que cuenta los golpes.",
+      tags:["juego","click"], versiones:[{label:"Jugar",file:"pegar_punetazos.html"}] },
+
+    { nombre:"Estrellas", tipo:"juegos", icon:"star", file:"estrellas.html",
+      desc:"Toca las estrellas antes de que se apaguen.",
+      tags:["juego","reflejos"], versiones:[{label:"Jugar",file:"estrellas.html"}] },
+
+    { nombre:"Lanza la moneda", tipo:"juegos", icon:"coin", file:"moneda_v1.html",
+      desc:"Cara o cruz, con dos formas de lanzarla.",
+      tags:["juego","azar"], versiones:[
+        {label:"v1",file:"moneda_v1.html"},
+        {label:"v2",file:"moneda_v2.html"}] },
+
+    { nombre:"Lluvia en la plaza", tipo:"escena", icon:"rain", file:"lluvia_v1.html",
+      desc:"Agua cayendo sobre los adoquines, con sonido.",
+      tags:["3D","ambiente"], versiones:[{label:"v1",file:"lluvia_v1.html"}] },
+
+    { nombre:"Página cine", tipo:"cine", icon:"film", file:"pag_cine_v1.html",
+      desc:"Cartelera de un cine de barrio con entradas.",
+      tags:["web","cartelera"], versiones:[{label:"v1",file:"pag_cine_v1.html"}] },
+
+    { nombre:"Minecraft", tipo:"juegos", icon:"cubes", file:"minecraft_v1.html",
+      desc:"Terreno por bloques: tres intentos de la misma idea.",
+      tags:["3D","bloques"], versiones:[
+        {label:"v1",file:"minecraft_v1.html"},
+        {label:"v2",file:"minecraft_v2.html"},
+        {label:"v3",file:"minecraft_v3.html"}] },
+
+    { nombre:"Páginas de pruebas", tipo:"pruebas", icon:"flask", file:"pruebas_v1.html",
+      desc:"Cajón de sastre: variantes descartadas y experimentos.",
+      tags:["pruebas","varios"], versiones:[
+        {label:"v1",file:"pruebas_v1.html"},
+        {label:"v2",file:"pruebas_v2.html"},
+        {label:"v3",file:"pruebas_v3.html"},
+        {label:"v4",file:"pruebas_v4.html"},
+        {label:"v5",file:"pruebas_v5.html"},
+        {label:"v6",file:"pruebas_v7.html"}] }
+  ];
+
+  const listEl = document.getElementById("proyectos");
+  const qEl = document.getElementById("q");
+  const emptyEl = document.getElementById("empty");
+  const emptyTerm = document.getElementById("emptyTerm");
+  const liveCount = document.getElementById("liveCount");
+  const filtersEl = document.getElementById("filters");
+  const recentsEl = document.getElementById("recents");
+  const recentsList = document.getElementById("recentsList");
+
+  let state = {q:"", tipo:"todos", recents:[]};
+
+  const totalFiles = proyectos.reduce((n,p)=> n + p.versiones.length, 0);
+  document.getElementById("metaProjects").textContent = proyectos.length;
+  document.getElementById("metaFiles").textContent = totalFiles;
+
+  /* filtros */
+  const counts = {todos:proyectos.length};
+  Object.keys(COLORS).forEach(k => counts[k] = proyectos.filter(p => p.tipo === k).length);
+
+  filtersEl.innerHTML = ["todos", ...Object.keys(COLORS)]
+    .filter(k => k === "todos" || counts[k] > 0)
+    .map(k => `<button class="filter" type="button" data-tipo="${k}" aria-pressed="${k === "todos"}">
+        ${k === "todos" ? "Todos" : COLORS[k].label}<span class="n">${counts[k]}</span>
+      </button>`).join("");
+
+  function svg(name){
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.flask}</svg>`;
+  }
+
+  function matches(p){
+    const q = state.q.trim().toLowerCase();
+    const byType = state.tipo === "todos" || p.tipo === state.tipo;
+    if(!byType) return false;
+    if(!q) return true;
+    const hay = [p.nombre, p.file, p.desc, ...p.tags, ...p.versiones.map(v => v.file)]
+      .join(" ").toLowerCase();
+    return hay.includes(q);
+  }
+
+  function row(p){
+    const color = COLORS[p.tipo];
+    const multi = p.versiones.length > 1;
+    const vers = p.versiones.map(v =>
+      `<a href="${v.file}" title="Abrir ${v.file}" data-recent="${p.nombre} · ${v.label}">${v.label}</a>`
+    ).join("");
+
+    const action = multi
+      ? `<div class="vers" aria-label="Versiones de ${p.nombre}">${vers}</div>`
+      : `<div class="vers"><a class="single" href="${p.file}" data-recent="${p.nombre}">Abrir ${svg("arrow")}</a></div>`;
+
+    return `<li class="row" data-tipo="${p.tipo}">
+      <a class="row__main" href="${p.file}">
+        <span class="tile ${color.cls}">${svg(p.icon)}</span>
+        <span class="row__text">
+          <span class="row__title">${p.nombre}
+            ${p.tags.slice(0,2).map(t => `<span class="tag">${t}</span>`).join("")}
+          </span>
+          <span class="row__sub">
+            <span class="row__file">${p.file}</span>
+            <span class="dot" aria-hidden="true"></span>
+            <span class="row__desc">${p.desc}</span>
+          </span>
+        </span>
+      </a>
+      <div class="row__side">${action}</div>
+    </li>`;
+  }
+
+  function render(){
+    const visible = proyectos.filter(matches);
+    listEl.innerHTML = visible.map(row).join("");
+
+    const term = state.q.trim() || (state.tipo !== "todos" ? COLORS[state.tipo].label : "");
+    emptyEl.classList.toggle("show", visible.length === 0);
+    emptyTerm.textContent = term || "nada";
+    listEl.style.display = visible.length ? "" : "none";
+    liveCount.textContent = visible.length === proyectos.length
+      ? `${proyectos.length} proyectos`
+      : `${visible.length} de ${proyectos.length} proyectos`;
+  }
+
+  /* búsqueda */
+  qEl.addEventListener("input", () => { state.q = qEl.value; render(); });
+  qEl.addEventListener("keydown", e => {
+    if(e.key === "Escape"){ qEl.value = ""; state.q = ""; render(); qEl.blur(); }
+    if(e.key === "Enter"){
+      const first = listEl.querySelector(".row__main, .vers a");
+      if(first) first.click();
+    }
+  });
+  document.addEventListener("keydown", e => {
+    const tag = (document.activeElement || {}).tagName || "";
+    const escribiendo = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    if(e.key === "/" && !escribiendo && !dlg.open){
+      e.preventDefault(); qEl.focus();
+    }
+  });
+
+  /* filtros */
+  filtersEl.addEventListener("click", e => {
+    const btn = e.target.closest(".filter");
+    if(!btn) return;
+    state.tipo = btn.dataset.tipo;
+    filtersEl.querySelectorAll(".filter").forEach(b =>
+      b.setAttribute("aria-pressed", String(b === btn)));
+    render();
+  });
+
+  document.getElementById("resetFilters").addEventListener("click", () => {
+    state = {q:"", tipo:"todos", recents:state.recents};
+    qEl.value = "";
+    filtersEl.querySelectorAll(".filter").forEach(b =>
+      b.setAttribute("aria-pressed", String(b.dataset.tipo === "todos")));
+    render();
+    qEl.focus();
+  });
+
+  /* recientes (solo en memoria) */
+  listEl.addEventListener("click", e => {
+    const a = e.target.closest("[data-recent]");
+    if(!a) return;
+    const label = a.dataset.recent;
+    state.recents = [label, ...state.recents.filter(x => x !== label)].slice(0, 4);
+    paintRecents();
+  });
+  function paintRecents(){
+    if(!state.recents.length){ recentsEl.classList.remove("show"); return; }
+    recentsEl.classList.add("show");
+    recentsList.innerHTML = state.recents.map(r =>
+      `<span class="recent-chip">${r}</span>`).join("");
+  }
+
+  /* diálogo */
+  const dlg = document.getElementById("helpDlg");
+  document.getElementById("btnHelp").addEventListener("click", () => dlg.showModal());
+  document.getElementById("helpClose").addEventListener("click", () => dlg.close());
+  document.getElementById("helpOk").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", e => { if(e.target === dlg) dlg.close(); });
+
+  /* footer meta */
+  document.getElementById("metaProjects").textContent = proyectos.length;
+  document.getElementById("metaFiles").textContent = totalFiles;
+
+  render();
+})();
+</script>
+</body>
+</html>
